@@ -1,5 +1,0 @@
-:HL["/_next/static/chunks/0lvwnnsfboetd.css","style"]
-:HL["/_next/static/chunks/06d7qz5~d7o9e.css","style"]
-:HL["/_next/static/chunks/0db~b4eh-hwiw.css","style"]
-:HL["/fonts/general-sans.css","style"]
-0:{"tree":{"name":"","param":null,"prefetchHints":16,"slots":{"children":{"name":"/_not-found","param":null,"prefetchHints":0,"slots":{"children":{"name":"__PAGE__","param":null,"prefetchHints":0,"slots":null}}}}},"staleTime":300,"buildId":"60xosAqrxm2_K9aaOnb6R"}
