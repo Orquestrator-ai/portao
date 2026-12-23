@@ -1,0 +1,5 @@
+User-Agent: *
+Allow: /
+
+Host: https://portao.orquestrator.ai
+Sitemap: https://portao.orquestrator.ai/sitemap.xml
