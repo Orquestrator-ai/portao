@@ -490,9 +490,16 @@ setInterval(() => { if (naTela && !document.hidden && viagem.dela) {
     titular();
     pintarAchado();
 } }, 15000);
-const LINK = /^#([A-Z0-9]{3,8})-(\d{4}-\d\d-\d\d)(?:-([A-Z]{3}))?(?:\+(\d{1,3}))?$/;
+const LINK = /^#(buscar-)?([A-Z0-9]{3,8})-(\d{4}-\d\d-\d\d)(?:-([A-Z]{3}))?(?:\+(\d{1,3}))?$/;
+const chaveDoVoo = () => { const v = viagem.voo, iso = diaLocal(v.partida, v.de); return `${v.numero}-${iso}${V.buscar(v.numero, iso).length > 1 ? '-' + v.de.sigla : ''}${viagem.atraso ? '+' + viagem.atraso : ''}`; };
+let aGuardar;
+ouvintes.push(() => { clearTimeout(aGuardar); aGuardar = setTimeout(() => { const h = viagem.dela ? '#' + (viagem.recebido ? 'buscar-' : '') + chaveDoVoo() : ''; if (h ? location.hash === h : !LINK.test(location.hash))
+    return; try {
+    history.replaceState(null, '', h || location.pathname + location.search);
+}
+catch { } }, 500); });
 const mandar = async (b) => {
-    const v = viagem.voo, iso = diaLocal(v.partida, v.de), d = local(saida(), v.de), link = `${location.origin}/#${v.numero}-${iso}${V.buscar(v.numero, iso).length > 1 ? '-' + v.de.sigla : ''}${viagem.atraso ? '+' + viagem.atraso : ''}`;
+    const v = viagem.voo, d = local(saida(), v.de), link = `${location.origin}/#buscar-${chaveDoVoo()}`;
     const texto = `${v.numero} · ${v.de.nome} → ${v.para.nome}\nSai ${as(horaLocal(saida(), v.de))} e pousa ${as(horaLocal(chegadaDita(), v.para))}, ${diaDaSemana(d)}, ${d.getUTCDate()} ${mesCurto.format(d)} ${viagem.atraso ? `(já com ${duracao(viagem.atraso)} de atraso)` : '(horário previsto)'}.\nVeja quanto falta: ${link}`, s = $('span', b), antes = b.dataset.diz ??= s.textContent;
     try {
         if (navigator.share) {
@@ -511,7 +518,7 @@ const mandar = async (b) => {
 };
 $$('.mandar').forEach((b) => b.addEventListener('click', () => mandar(b)));
 const lerLink = () => {
-    const [, num, iso, de, atraso] = location.hash.replace(/%2B/i, '+').match(LINK) ?? [];
+    const [, mandado, num, iso, de, atraso] = location.hash.replace(/%2B/i, '+').match(LINK) ?? [];
     if (!num)
         return false;
     const r = V.buscar(num, iso), v = r.find((x) => x.de.sigla === de) ?? r[0];
@@ -524,14 +531,17 @@ const lerLink = () => {
         responder(frase(`Pelo horário previsto, o ${v.numero} de ${local(v.partida, v.de).getUTCDate()} ${mesCurto.format(local(v.partida, v.de))} já pousou.`));
         return true;
     }
-    responder(frase('Alguém mandou este voo para você.'));
+    responder(frase(mandado ? 'Alguém mandou este voo para você.' : 'Achei.'));
     escolher(v, r);
-    porBuscar(true);
-    mudar({ recebido: true, atraso: Math.min(180, +(atraso ?? 0)) });
-    setTimeout(mostrarAchado, 500);
+    if (mandado) {
+        porBuscar(true);
+        setTimeout(mostrarAchado, 500);
+    }
+    mudar({ recebido: !!mandado, atraso: Math.min(180, +(atraso ?? 0)) });
     return true;
 };
-addEventListener('hashchange', lerLink);
+addEventListener('hashchange', () => { if (lerLink())
+    setTimeout(mostrarAchado, 300); });
 const bil = $('.bilhete'), B = (n) => $(`[data-b=${n}]`, bil), arco = $('.b-arco', bil);
 const porArco = (f) => { const x = 8 + 104 * f, y = 44 - 60 * f * (1 - f), a = Math.atan2(60 * (2 * f - 1), 104) * 57.3; $('.f', arco).setAttribute('d', f > 0 ? `M8 44Q${8 + 52 * f} ${44 - 30 * f} ${x} ${y}` : 'M8 44'); $('.v', arco).setAttribute('transform', `translate(${x} ${y}) rotate(${a}) scale(.23)`); };
 const pintarBilhete = () => {
@@ -583,7 +593,7 @@ const imprimir = () => { vigia?.disconnect(); oBilhete.classList.add('imprimindo
 function armar() { vigia?.disconnect(); if (calmo)
     return; oBilhete.classList.remove('imprimindo'); vigia = new IntersectionObserver((v) => { if (v.some((x) => x.isIntersecting))
     imprimir(); }, { threshold: 0.35 }); vigia.observe(oBilhete); }
-const verBilhete = () => { bil.focus({ preventScroll: true }); requestAnimationFrame(() => { const q = oBilhete.getBoundingClientRect(), sobra = innerHeight - 56 - bil.getBoundingClientRect().height; scrollTo({ top: q.top + scrollY - 56 - Math.max(14, sobra / 2), behavior: suave }); }); };
+const verBilhete = () => { bil.focus({ preventScroll: true }); requestAnimationFrame(() => { const q = oBilhete.getBoundingClientRect(), sobra = innerHeight - 56 - $('.sai').getBoundingClientRect().height; scrollTo({ top: q.top + scrollY - 56 - Math.max(14, sobra / 2), behavior: suave }); }); };
 armar();
 bil.tabIndex = -1;
 $('#achado .botao').addEventListener('click', (e) => { e.preventDefault(); verBilhete(); });
@@ -595,6 +605,7 @@ const radio = (botoes, faz) => { const ligar = (b, foco) => { botoes.forEach((x)
     faz(x);
 } }); }); return ligar; };
 const chaveBuscar = $$('#bilhete [data-buscar]'), ligarBuscar = radio(chaveBuscar, (b) => mudar({ buscar: b.dataset.buscar === '1' })), porBuscar = (sim) => { ligarBuscar(chaveBuscar[sim ? 1 : 0]); mudar({ buscar: sim }); };
+$('#vou-buscar').addEventListener('click', () => { porBuscar(true); verBilhete(); });
 const linhas = $('#linhas'), LETRAS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', quadro = { sigla: 'GRU', chega: false, cidade: '', pagina: 0, voos: [], visto: false }, qualPorto = $('#qual-porto'), deOnde = $('#de-onde'), CURTOS = { FLN: 'Floripa', SDU: 'S. Dumont', IGU: 'Foz', RAO: 'Ribeirão', SJK: 'S. J. Campos', PPB: 'Prudente', JDO: 'Juazeiro N.', VDC: 'V. Conquista', JJD: 'Jeri' };
 const letras = (n, classe) => no('span', 'letras ' + classe, ...Array.from({ length: n }, () => no('i', '', no('b'))));
 const bater = (caixa, texto, atraso) => { [...caixa.children].forEach((p, i) => { const e = p.firstChild, fim = texto[i] ?? ''; clearTimeout(e.vez); if (e.textContent === fim)
@@ -675,7 +686,7 @@ const chaveChega = $$('#painel [data-chega]'), abrirPainel = (sigla, cidade) => 
     ouvintes.push(() => { const v = viagem.voo; if (!v)
         return; escrever('aviso-ida', `${v.numero} · ${v.de.sigla} → ${v.para.sigla}`); escrever('ida-hora', horaLocal(v.partida + (viagem.atraso - 45) * MIN, v.de)); });
     campo.addEventListener('focus', () => { tocou = true; campo.select(); });
-    campo.addEventListener('input', () => { tocou = true; const x = campo.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); campo.value = x; pintar(x); balancar(); placa.classList.remove('mudou'); pe.textContent = 'É por ali.'; mudar({ portao: x }); });
+    campo.addEventListener('input', () => { tocou = true; const x = campo.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); campo.value = x; pintar(x); balancar(); placa.classList.remove('mudou'); pe.textContent = x ? 'Anotado. Ele não esquece.' : 'Qual é o seu?'; mudar({ portao: x }); });
     campo.addEventListener('keydown', (e) => { if (e.key === 'Enter')
         campo.blur(); });
     aoVer(placa, async () => { await espera(calmo ? 0 : 1900); if (tocou)
@@ -716,7 +727,7 @@ const chaveChega = $$('#painel [data-chega]'), abrirPainel = (sigla, cidade) => 
             tocou = true;
     } if (viagem.voo) {
         min.value = String(viagem.dela ? viagem.atraso : min.value);
-        $('#quem-atrasou').textContent = viagem.dela ? `A companhia avisou que o ${viagem.voo.numero} atrasou?` : 'A companhia avisou?';
+        $('#quem-atrasou').textContent = `${viagem.dela ? 'Se a companhia avisar, diga' : 'A companhia avisou? Diga'} quanto, uma vez só. O resto se ajeita sozinho.`;
         pintar();
     } });
     let ate;
@@ -808,7 +819,7 @@ const chaveChega = $$('#painel [data-chega]'), abrirPainel = (sigla, cidade) => 
         while (rotas.children.length > Math.max(0, p.length - 1))
             rotas.lastChild.remove();
         for (let i = rotas.children.length + 1; i < p.length; i++) {
-            const a = ponto(p[i - 1]), z = ponto(p[i]), dx = z[0] - a[0], dy = z[1] - a[1], r = el('path', { class: 'ida', d: `M${a}Q${(a[0] + z[0]) / 2 + dy * 0.2} ${(a[1] + z[1]) / 2 - dx * 0.2} ${z}`, pathLength: 1 });
+            const a = ponto(p[i - 1]), z = ponto(p[i]), dx = z[0] - a[0], dy = z[1] - a[1], q = (i % 2 ? 0.2 : -0.2) * (foi[i] === foi[i - 2] ? -1 : 1), r = el('path', { class: 'ida', d: `M${a}Q${(a[0] + z[0]) / 2 + dy * q} ${(a[1] + z[1]) / 2 - dx * q} ${z}`, pathLength: 1 });
             rotas.append(r);
             if (!calmo)
                 r.animate([{ strokeDasharray: '0 1' }, { strokeDasharray: '1 1' }], { duration: 620, easing: 'cubic-bezier(.3,.7,.3,1)' });
@@ -848,6 +859,7 @@ const chaveChega = $$('#painel [data-chega]'), abrirPainel = (sigla, cidade) => 
             await espera(560);
     } }, 0.35);
 }
+aoVer($('#painel'), () => $$('.telas img').forEach((i) => { i.loading = 'eager'; }), 0.05);
 {
     const telas = $('.telas'), ajustar = () => { if (telas.scrollWidth > telas.clientWidth + 4)
         telas.tabIndex = 0;
