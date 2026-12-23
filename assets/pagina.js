@@ -435,7 +435,7 @@ const limpar = (foco) => { if (viagem.dela) {
     responder(ajuda);
 } };
 $('#ceu-todo').addEventListener('click', () => limpar(true));
-const responder = (...x) => diz.replaceChildren(...x), frase = (...x) => no('p', '', ...x), aoPainel = (texto, sigla, cidade) => { const a = no('a', '', texto); a.href = '#painel'; if (sigla)
+const responder = (...x) => diz.replaceChildren(...x), frase = (...x) => no('p', '', ...x), aoPainel = (texto, sigla, cidade) => { const a = no('a', '', texto); a.href = '#achar-voo'; if (sigla)
     a.addEventListener('click', () => abrirPainel(sigla, cidade)); return a; };
 const APELIDO = { 'SAO PAULO': 'GRU CGH', SP: 'GRU CGH', SAMPA: 'GRU CGH', RIO: 'GIG SDU', BH: 'CNF', FLORIPA: 'FLN', FOZ: 'IGU' };
 const exatos = (t) => (APELIDO[t] ? APELIDO[t].split(' ').map((s) => V.porSigla[s]) : V.portos.filter((x) => [x.cidade, x.nome, x.sigla].some((y) => semAcento(y) === t))), aeroportos = (t) => { const v = exatos(t); return v.length || t.length < 4 ? v : V.portos.filter((x) => [x.cidade, x.nome].some((k) => semAcento(k).startsWith(t))); };
