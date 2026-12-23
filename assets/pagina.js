@@ -150,11 +150,10 @@ function criarCeu(tela, V, mapa, cores, margens = () => [0, 0, 0, 0], janela = (
                 g.stroke();
                 g.font = `800 ${17 * px}px Redonda, ui-rounded, system-ui`;
                 g.fillStyle = cor.foco;
-                const emX = util[0] + util[2] / 2 + (p[0] - cam.x) * e, dir = emX > larg - 62 ? false : emX < 62 ? true : p[0] >= (v.a[0] + v.z[0]) / 2;
-                g.textAlign = dir ? 'left' : 'right';
+                const nome = porto.curto ?? (porto.nome.length > 15 ? porto.sigla : porto.nome), outro = p === v.a ? v.z : v.a, cima = p[1] < outro[1] || (p[1] === outro[1] && p === v.a), junto = Math.hypot(aqui[0] - p[0], aqui[1] - p[1]) < 30 * px, meio = g.measureText(nome).width / 2, x0 = cam.x - (util[0] + util[2] / 2) / e, [, jd, , je] = janela();
+                g.textAlign = 'center';
                 g.textBaseline = 'middle';
-                const longe = (Math.hypot(aqui[0] - p[0], aqui[1] - p[1]) < 30 * px ? 28 : 13) * px;
-                g.fillText(porto.sigla, p[0] + (dir ? longe : -longe), p[1]);
+                g.fillText(nome, Math.min(x0 + (larg - jd - 9) / e - meio, Math.max(x0 + (je + 9) / e + meio, p[0])), p[1] + (cima ? -1 : 1) * (junto ? 34 : 22) * px);
             }
             const [x, y, r] = aqui, k = (misto(14, 34, brilho) * px) / 88, a = r + giro, c = Math.cos(a) * k, s = Math.sin(a) * k;
             g.save();
@@ -169,8 +168,8 @@ function criarCeu(tela, V, mapa, cores, margens = () => [0, 0, 0, 0], janela = (
         }
     };
     const alvo = (v) => {
-        const xs = [v.a[0], v.z[0], v.m[0]], ys = [v.a[1], v.z[1], v.m[1]], x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), [c, d, b, e] = janela(), folga = 96 / escala;
-        const z = Math.min(3.4, Math.max(c + d + b + e ? 0.4 : 1, Math.min((util[2] - d - e) / escala / (x1 - x0 + folga * 1.7), (util[3] - c - b) / escala / (y1 - y0 + folga))));
+        const xs = [v.a[0], v.z[0], v.m[0]], ys = [v.a[1], v.z[1], v.m[1]], x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), [c, d, b, e] = janela(), folga = 104 / escala;
+        const z = Math.min(3.4, Math.max(c + d + b + e ? 0.4 : 1, Math.min((util[2] - d - e) / escala / (x1 - x0 + folga * 0.8), (util[3] - c - b) / escala / (y1 - y0 + folga * 1.15))));
         return { x: (x0 + x1) / 2 - (e - d) / 2 / escala / z, y: (y0 + y1) / 2 - (c - b) / 2 / escala / z, z };
     };
     let quadro = 0;
@@ -359,13 +358,14 @@ else {
     um.textContent = 'O seu';
     verso(quandoVai('sai', saida(), v.de));
 } anunciar(); };
-const situacao = (v) => { const t = agora(), p = saida(), c = chegadaDita(), certo = viagem.atraso ? `já com ${duracao(viagem.atraso)} de atraso` : 'horário previsto'; return c <= t ? 'Pelo horário previsto, já pousou.' : p <= t ? `Pelo horário previsto, está no ar. ${falta(c - t)} para pousar.${fusos(v)}` : `${quando(p, v.de).replace(/^./, (x) => x.toUpperCase())}, ${certo}. ${viagem.recebido ? `${falta(c - t)} para pousar` : falta(p - t)}.${virada(p, v.de)}${fusos(v)}`; };
+const situacao = (v) => { const t = agora(), p = saida(), c = chegadaDita(), certo = viagem.atraso; return c <= t ? 'Pelo horário previsto, já pousou.' : p <= t ? `Pelo horário previsto, está no ar. ${falta(c - t)} para pousar.${fusos(v)}` : `${semPonto(quando(p, v.de)).replace(/^./, (x) => x.toUpperCase())}. ${viagem.buscar ? `${falta(c - t)} para pousar` : `${falta(p - t)} para sair`}.${virada(p, v.de)}${fusos(v)}`; };
 const pintarAchado = () => { const v = viagem.voo; if (!viagem.dela || achado.hidden)
-    return; escrever('a-num', v.numero); escrever('a-rota', `${v.de.nome} → ${v.para.nome}`); escrever('a-sai', horaLocal(saida(), v.de)); escrever('a-pousa', horaLocal(chegadaDita(), v.para)); escrever('a-diz', situacao(v)); };
+    return; escrever('a-num', v.numero); escrever('a-rota', `${v.de.nome} → ${v.para.nome}`); escrever('a-sai', horaLocal(saida(), v.de)); escrever('a-pousa', horaLocal(chegadaDita(), v.para)); escrever('a-diz', situacao(v)); escrever('a-certo', viagem.atraso ? `Já com os ${duracao(viagem.atraso)} de atraso que você informou.` : 'Hora marcada. Se atrasou, só a companhia sabe.'); };
 ouvintes.push(() => { if (viagem.dela && !achado.hidden) {
     titular();
     pintarAchado();
-} $('#mandar-noite').hidden = !viagem.dela; });
+} $('#mandar-noite').hidden = !viagem.dela; abertura.classList.toggle('recebido', viagem.recebido); for (const s of ['#portao', '#picote-placa', '#passaporte', '#picote-passaporte'])
+    $(s).hidden = viagem.buscar; });
 const emoldurar = () => { const perto = !achado.hidden && largo.matches; if (!perto) {
     janela = [0, 0, 0, 0];
     return;
@@ -374,8 +374,8 @@ const emoldurar = () => { const perto = !achado.hidden && largo.matches; if (!pe
 const remoldurar = () => { emoldurar(); ceu.reajustar(); };
 new ResizeObserver(remoldurar).observe(achado);
 addEventListener('resize', remoldurar);
-const mostrarAchado = () => { const q = achado.getBoundingClientRect(); if (q.top < 56 || q.bottom > innerHeight - 20)
-    scrollBy({ top: q.top < 56 ? q.top - 64 : Math.min(q.top - 64, q.bottom - innerHeight + 24), behavior: suave }); };
+const mostrarAchado = () => { const q = achado.getBoundingClientRect(), sobra = q.bottom - innerHeight + 20; if (q.top >= 56 && sobra <= 0)
+    return; const paradas = [$('.abre', abertura), busca, achado].filter((e) => e.getClientRects().length).map((e) => e.getBoundingClientRect().top - 60); scrollBy({ top: largo.matches ? (q.top < 56 ? q.top - 64 : Math.min(q.top - 64, sobra)) : paradas.find((y) => y >= sobra) ?? paradas.at(-1), behavior: suave }); };
 const escolher = (v, doDia = [v], doMapa = false) => {
     roda = false;
     const novo = !viagem.dela || viagem.voo.numero !== v.numero;
@@ -388,11 +388,11 @@ const escolher = (v, doDia = [v], doMapa = false) => {
     pintarAchado();
     const la = diaLocal(agora(), v.de), opcoes = proximos(v.numero, hoje(), 5, v.de).map(([x]) => x);
     if (!opcoes.some((x) => x.partida === v.partida))
-        opcoes.push(v);
+        opcoes.splice(4, 1, v);
     opcoes.sort((a, b) => a.partida - b.partida);
     $$('button', dias).forEach((b) => b.remove());
     dataEscolhida.value = diaLocal(v.partida, v.de);
-    outro.before(...opcoes.map((x) => { const d = local(x.partida, x.de), iso = diaLocal(x.partida, x.de), b = botao('', '', () => escolher(x, V.buscar(x.numero, iso))); b.append(no('span', '', iso === la ? 'hoje' : iso === maisDias(la, 1) ? 'amanhã' : `${semana.format(d)} ${d.getUTCDate()}`), no('b', '', horaLocal(x.partida, x.de))); b.setAttribute('aria-pressed', String(x.partida === v.partida)); return b; }));
+    outro.before(...opcoes.map((x) => { const d = local(x.partida, x.de), iso = diaLocal(x.partida, x.de), b = botao('', '', () => escolher(x, V.buscar(x.numero, iso))); b.append(no('span', '', iso === la ? 'hoje' : iso === maisDias(la, 1) ? 'amanhã' : `${semana.format(d)} ${d.getUTCDate()}${d.getUTCMonth() === local(agora(), x.de).getUTCMonth() ? '' : '/' + (d.getUTCMonth() + 1)}`), no('b', '', horaLocal(x.partida, x.de))); b.setAttribute('aria-pressed', String(x.partida === v.partida)); return b; }));
     trechos.hidden = doDia.length < 2;
     trechos.replaceChildren(...(doDia.length < 2 ? [] : doDia.map((x) => { const b = botao('', `${x.de.nome} → ${x.para.nome}`, () => escolher(x, doDia)); b.setAttribute('aria-pressed', String(x.de === v.de)); return b; })));
     parar();
@@ -444,7 +444,10 @@ const rotaDe = (t) => { const p = t.replace(/^DE /, '').split(' ').filter((x) =>
     if (a.length && b.length)
         return a.flatMap((x) => { const saem = V.painel(x.sigla, false, agora(), 24).filter(comercial); return b.map((y) => [x, y, saem.filter((v) => v.para === y).length]); }).sort((x, y) => y[2] - x[2])[0];
 } return null; };
-const acabou = (prox) => { const t = agora(); return [maisDias(hoje(), -1), hoje()].flatMap((d) => V.buscar(prox.numero, d)).filter((x) => x.de === prox.de && x.chegada <= t && t - x.chegada < 6 * HORA && prox.partida - x.chegada > 6 * HORA).at(-1); };
+const acabou = (prox) => { const t = agora(); return [maisDias(hoje(), -1), hoje()].flatMap((d) => V.buscar(prox.numero, d)).filter((x) => x.de === prox.de && x.chegada <= t && t - x.chegada < 3 * HORA && prox.partida - x.chegada > 6 * HORA).at(-1); };
+const medirCampo = () => { numero.style.fontSize = ''; if (numero.scrollWidth > numero.clientWidth)
+    numero.style.fontSize = `${Math.max(16, Math.floor(parseFloat(getComputedStyle(numero).fontSize) * (numero.clientWidth / numero.scrollWidth) * 0.97))}px`; };
+numero.addEventListener('input', medirCampo);
 const EMPRESAS = { LATAM: 'LA', TAM: 'LA', GOL: 'G3', AZUL: 'AD' };
 const achar = (texto) => {
     const t = semAcento(texto).replace(/\b(VOO|NUMERO|N)\b/g, ' ').replace(/[^A-Z0-9]+/g, ' ').trim(), junto = t.replace(/ /g, ''), m = junto.match(/^(LATAM|TAM|GOL|AZUL)(\d{1,4})$/), codigo = m ? EMPRESAS[m[1]] + m[2] : junto;
@@ -472,14 +475,14 @@ const achar = (texto) => {
         const [v, doDia] = r[0], foi = acabou(v);
         numero.value = v.numero;
         numero.blur();
-        responder(frase(foi ? `O das ${horaLocal(foi.partida, foi.de)} já devia ter pousado, ${as(horaLocal(foi.chegada, foi.para))}. Este é o próximo.` : 'Achei.'));
+        responder(frase(foi ? `O de hoje já devia ter pousado, ${as(horaLocal(foi.chegada, foi.para))}. Qual é o seu dia?` : 'Achei.'));
         escolher(v, doDia);
         setTimeout(mostrarAchado, 420);
         return;
     }
     limpar();
     if (!r.length) {
-        const k = [codigo, ...['LA', 'G3', 'AD'].map((x) => x + codigo)].find((x) => V.internacional(x)), fora = k && V.internacional(k), elo = no('a', '', 'Quero saber quando ele sair');
+        const k = [codigo, ...['LA', 'G3', 'AD'].map((x) => x + codigo)].find((x) => V.internacional(x)), fora = k && V.internacional(k), elo = no('a', '', 'Quero o app quando sair');
         elo.href = '#aviso-me';
         return responder(fora ? frase(`O ${k} vai de ${fora[0]} a ${fora[1]}. Voo internacional está no app; aqui, só os domésticos. `, elo, '.') : frase(`Não achei o ${codigo}. Confira o número no cartão de embarque ou `, aoPainel('procure pelo aeroporto'), '.'));
     }
@@ -533,10 +536,8 @@ const lerLink = () => {
     }
     responder(frase(mandado ? 'Alguém mandou este voo para você.' : 'Achei.'));
     escolher(v, r);
-    if (mandado) {
+    if (mandado)
         porBuscar(true);
-        setTimeout(mostrarAchado, 500);
-    }
     mudar({ recebido: !!mandado, atraso: Math.min(180, +(atraso ?? 0)) });
     return true;
 };
@@ -570,18 +571,29 @@ const pintarBilhete = () => {
     B('nota').hidden = !atraso;
     B('nota-texto').textContent = `+${atraso} min · Atraso informado`;
     porArco(Math.min(1, Math.max(0, (t - p) / (c - p))));
-    B('portao').parentElement.hidden = B('assento').parentElement.hidden = buscar;
+    for (const k of ['portao', 'assento']) {
+        const e = B(k);
+        e.closest('div').hidden = buscar;
+        if (document.activeElement !== e)
+            e.value = viagem[k];
+    }
     B('portao-diz').textContent = viagem.portao ? 'Portão anotado' : 'Portão';
-    B('portao').textContent = viagem.portao || '—';
-    B('assento').textContent = viagem.assento || '—';
     B('pe').textContent = buscar ? 'Buscar alguém · horários locais' : 'Horários locais · estimativa pela programação';
-    $('#bilhete-diz').textContent = dela ? `Horário previsto, que pode mudar. ${buscar ? 'A esteira' : 'Portão e assento'}, você anota. Não vale como cartão de embarque.` : buscar ? 'Voo de verdade, com o horário previsto.' : 'Voo de verdade. O portão e o assento são de exemplo.';
-    $('#chave-diz').textContent = buscar ? `Pousa ${as(horaLocal(c, v.para))}. No app, ligue o aviso e ele chama ${as(horaLocal(c - 15 * MIN, v.para))}.` : `Sai ${as(horaLocal(p, v.de))}. No app, ligue o aviso e, ${as(horaLocal(p - 45 * MIN, v.de))}, ele lembra você do portão.`;
+    $('#bilhete-diz').textContent = (buscar ? 'Esteira é onde a mala sai. O número aparece no telão.' : 'Portão é a porta do avião; esteira, onde a mala sai. Os dois aparecem no telão, e você anota.') + (dela ? ' Não vale como cartão de embarque.' : buscar ? '' : ' O 12 e o 8A são de exemplo.');
+    $('#chave-diz').textContent = buscar ? `Pousa ${as(horaLocal(c, v.para))}. ${c > t ? `${falta(c - t)} para pousar. ` : ''}No app, ligue o aviso e ele chama 15 minutos antes, ${as(horaLocal(c - 15 * MIN, v.para))}.` : `Sai ${as(horaLocal(p, v.de))}. No app, ligue o aviso: 45 minutos antes, ${as(horaLocal(p - 45 * MIN, v.de))}, com você já no aeroporto, ele lembra do portão.`;
     contar();
 };
 const passo = () => { const { voo: v, atraso } = viagem, p = v.partida + atraso * MIN, c = v.chegada + atraso * MIN, t = agora(); return t >= c ? ['Horário previsto encerrado', ''] : t < p ? ['Partida em', contagem(p - t)] : ['Chegada em', contagem(c - t)]; };
 const contar = () => { if (!viagem.voo)
     return; const [a, b] = passo(); B('conta-diz').textContent = a; B('conta').textContent = b; };
+for (const k of ['portao', 'assento']) {
+    B(k).addEventListener('input', (e) => { const x = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); e.target.value = x; mudar({ [k]: x }); });
+    B(k).addEventListener('focus', (e) => e.target.select());
+    B(k).addEventListener('keydown', (e) => { if (e.key === 'Enter')
+        e.target.blur(); });
+}
+setInterval(() => { if (bilheteNaTela && !document.hidden)
+    pintarBilhete(); }, 30000);
 ouvintes.push(pintarBilhete);
 let bilheteNaTela = false;
 visivel(bil, (v) => { bilheteNaTela = v; if (v)
@@ -607,6 +619,9 @@ const radio = (botoes, faz) => { const ligar = (b, foco) => { botoes.forEach((x)
 const chaveBuscar = $$('#bilhete [data-buscar]'), ligarBuscar = radio(chaveBuscar, (b) => mudar({ buscar: b.dataset.buscar === '1' })), porBuscar = (sim) => { ligarBuscar(chaveBuscar[sim ? 1 : 0]); mudar({ buscar: sim }); };
 $('#vou-buscar').addEventListener('click', () => { porBuscar(true); verBilhete(); });
 const linhas = $('#linhas'), LETRAS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', quadro = { sigla: 'GRU', chega: false, cidade: '', pagina: 0, voos: [], visto: false }, qualPorto = $('#qual-porto'), deOnde = $('#de-onde'), CURTOS = { FLN: 'Floripa', SDU: 'S. Dumont', IGU: 'Foz', RAO: 'Ribeirão', SJK: 'S. J. Campos', PPB: 'Prudente', JDO: 'Juazeiro N.', VDC: 'V. Conquista', JJD: 'Jeri' };
+for (const [k, x] of Object.entries(CURTOS))
+    if (V.porSigla[k])
+        V.porSigla[k].curto = x;
 const letras = (n, classe) => no('span', 'letras ' + classe, ...Array.from({ length: n }, () => no('i', '', no('b'))));
 const bater = (caixa, texto, atraso) => { [...caixa.children].forEach((p, i) => { const e = p.firstChild, fim = texto[i] ?? ''; clearTimeout(e.vez); if (e.textContent === fim)
     return; if (calmo || !quadro.visto) {
@@ -615,14 +630,19 @@ const bater = (caixa, texto, atraso) => { [...caixa.children].forEach((p, i) => 
 } let k = 2 + ((i * 7 + atraso) % 4); const bate = () => { p.classList.remove('bate'); void p.offsetWidth; p.classList.add('bate'); e.vez = setTimeout(() => { e.textContent = k-- ? LETRAS[Math.floor(Math.random() * 36)] : fim; if (k >= 0)
     bate(); }, 65); }; e.vez = setTimeout(bate, atraso * 55 + i * 16); }); };
 const pintarQuadro = () => {
-    const grande = largo.matches, quantas = grande ? 7 : 6, util = linhas.clientWidth - 12, cabe = (c) => c * 0.83 + 1.5, cel = grande ? 40 : Math.min(30, (util - 22.6) / 14.61), cidade = !grande && cel < 30 ? 12 : Math.floor((util - cel * (grande ? 1 : 0.5) - (grande ? 11 : 5) * cabe(cel)) / cabe(cel)), t = agora(), porto = V.porSigla[quadro.sigla], chaveQ = `${quantas}|${cidade}`;
+    const grande = largo.matches, quantas = grande ? 7 : 5, util = linhas.clientWidth - 12, cabe = (c) => c * 0.83 + 1.5, cel = grande ? 40 : Math.min(30, (util - 22.6) / 14.61), cidade = !grande && cel < 30 ? 12 : Math.floor((util - cel * (grande ? 1 : 0.5) - (grande ? 11 : 5) * cabe(cel)) / cabe(cel)), t = agora(), porto = V.porSigla[quadro.sigla], chaveQ = `${quantas}|${cidade}`;
     if (linhas.dataset.c !== chaveQ) {
         linhas.dataset.c = chaveQ;
         $('#quadro').style.setProperty('--cel', cel.toFixed(2) + 'px');
-        linhas.replaceChildren(...Array.from({ length: quantas }, (_, i) => no('li', '', (() => { const b = botao('', '', () => { const v = quadro.voos[i]; if (!v)
-            return; escolher(v); numero.value = v.numero; responder(ajuda); porBuscar(quadro.chega); verBilhete(); }); b.append(letras(5, 'h'), letras(cidade, 'c'), letras(6, 'v')); return b; })())));
+        linhas.replaceChildren(...Array.from({ length: quantas }, (_, i) => no('li', '', (() => { const b = botao('', '', () => { const v = quadro.voos[i], chega = quadro.chega; if (!v)
+            return; ligarBuscar(chaveBuscar[chega ? 1 : 0]); viagem.buscar = chega; escolher(v); numero.value = v.numero; responder(ajuda); verBilhete(); }); b.append(letras(5, 'h'), letras(cidade, 'c'), letras(6, 'v')); return b; })())));
     }
     const todos = V.painel(quadro.sigla, quadro.chega, t, 24).filter((v) => comercial(v) && (!quadro.cidade || (quadro.chega ? v.de : v.para).sigla === quadro.cidade));
+    const meu = (v) => viagem.dela && v.numero === viagem.voo.numero && v.partida === viagem.voo.partida;
+    if (quadro.achar) {
+        quadro.achar = false;
+        quadro.pagina = Math.max(0, Math.floor(todos.findIndex(meu) / quantas));
+    }
     if (quadro.pagina * quantas >= todos.length)
         quadro.pagina = 0;
     const ini = quadro.pagina * quantas;
@@ -636,7 +656,7 @@ const pintarQuadro = () => {
     const vazio = $('#quadro-vazio');
     vazio.hidden = todos.length > 0;
     vazio.textContent = `Nenhum voo ${quadro.chega ? 'chegando' : 'saindo'} aqui nas próximas 24 horas.`;
-    [...linhas.children].forEach((li, i) => { const v = quadro.voos[i], b = li.firstChild; li.hidden = !v; if (!v)
+    [...linhas.children].forEach((li, i) => { const v = quadro.voos[i], b = li.firstChild; li.hidden = !v; li.classList.toggle('seu', !!v && meu(v)); if (!v)
         return; const o = quadro.chega ? v.de : v.para, h = quadro.chega ? horaLocal(v.chegada, v.para) : horaLocal(v.partida, v.de); b.setAttribute('aria-label', `${h}, ${quadro.chega ? 'de' : 'para'} ${o.nome}, voo ${v.numero}. Pôr no bilhete`); [h, cidade > 17 ? (o.nome.length > cidade - 5 ? CURTOS[o.sigla] ?? o.nome : o.nome).toUpperCase().slice(0, cidade - 5).padEnd(cidade - 3) + o.sigla : (o.nome.length > cidade ? CURTOS[o.sigla] ?? o.nome : o.nome).toUpperCase().slice(0, cidade), v.numero].forEach((x, k) => bater(b.children[k], x, i)); });
 };
 const cidades = () => { const v = new Map(); for (const x of V.painel(quadro.sigla, quadro.chega, agora(), 24))
@@ -671,6 +691,11 @@ const chaveChega = $$('#painel [data-chega]'), abrirPainel = (sigla, cidade) => 
         larg = innerWidth;
         pintarQuadro();
     } });
+    let seguido = '';
+    ouvintes.push(() => { if (!viagem.dela)
+        return; const v = viagem.voo, chega = viagem.buscar, k = `${v.numero}|${v.partida}|${chega}`, porto = (chega ? v.para : v.de).sigla; if (k === seguido)
+        return; seguido = k; quadro.achar = true; if (quadro.sigla === porto && quadro.chega === chega)
+        return pintarQuadro(); quadro.chega = chega; quadro.cidade = ''; ligarChega(chaveChega[chega ? 1 : 0]); abrirPainel(porto); });
     let quadroNaTela = false;
     visivel($('#quadro'), (v) => { quadroNaTela = v; if (v && quadro.visto)
         pintarQuadro(); });
@@ -682,22 +707,26 @@ const chaveChega = $$('#painel [data-chega]'), abrirPainel = (sigla, cidade) => 
     let tocou = false, naPlaca = '12';
     const balancar = () => calmo || placa.animate([{ transform: 'none' }, { transform: 'rotate(-1.6deg)' }, { transform: 'rotate(1.1deg)' }, { transform: 'rotate(-.5deg)' }, { transform: 'none' }], { duration: 900, easing: 'ease-out' });
     const pintar = (x, ms = 150) => { naPlaca = x; marcar(num, x || '?', ms); num.dataset.n = String(x.length || 1); };
+    let demo = ['12', 'É por ali.', false];
+    const titulo = $('#t-portao'), frases = [titulo.innerHTML, 'E se o portão mudar?'];
     pintar('12', 0);
+    ouvintes.push(() => { const d = viagem.dela, [n, diz, mudou] = d ? [viagem.portao, viagem.portao ? 'Anotado. Ele não esquece.' : 'Saiu no telão? Anote.', false] : demo; $('#placa-exemplo').hidden = d; titulo.innerHTML = frases[d ? 1 : 0]; if (naPlaca !== n)
+        pintar(n); pe.textContent = diz; placa.classList.toggle('mudou', mudou); placa.setAttribute('aria-label', d ? `Placa de aeroporto: portão ${n || 'ainda sem número'}.` : 'Placa de aeroporto, de exemplo: o portão muda de 12 para 47 enquanto você lê.'); if (document.activeElement !== campo)
+        campo.value = d ? viagem.portao : ''; });
     ouvintes.push(() => { const v = viagem.voo; if (!v)
         return; escrever('aviso-ida', `${v.numero} · ${v.de.sigla} → ${v.para.sigla}`); escrever('ida-hora', horaLocal(v.partida + (viagem.atraso - 45) * MIN, v.de)); });
     campo.addEventListener('focus', () => { tocou = true; campo.select(); });
-    campo.addEventListener('input', () => { tocou = true; const x = campo.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); campo.value = x; pintar(x); balancar(); placa.classList.remove('mudou'); pe.textContent = x ? 'Anotado. Ele não esquece.' : 'Qual é o seu?'; mudar({ portao: x }); });
+    campo.addEventListener('input', () => { tocou = true; const x = campo.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); campo.value = x; demo = [x || '12', x ? 'Anotado. Ele não esquece.' : 'É por ali.', false]; balancar(); mudar({ portao: x || (viagem.dela ? '' : '12') }); });
     campo.addEventListener('keydown', (e) => { if (e.key === 'Enter')
         campo.blur(); });
-    aoVer(placa, async () => { await espera(calmo ? 0 : 1900); if (tocou)
+    aoVer(placa, async () => { await espera(calmo ? 0 : 1900); if (tocou || viagem.dela)
         return; for (const x of calmo ? ['47'] : ['31', '08', '47']) {
         pintar(x);
         if (!calmo)
             await espera(330);
-        if (tocou)
+        if (tocou || viagem.dela)
             return;
-    } placa.classList.add('mudou'); balancar(); pe.textContent = 'Agora é por aqui.'; campo.value = '47'; EXEMPLO.portao = '47'; if (!viagem.dela)
-        mudar({ portao: '47' }); }, 0.6);
+    } demo = ['47', 'Agora é por aqui.', true]; EXEMPLO.portao = '47'; balancar(); mudar({ portao: '47' }); }, 0.6);
     if (!fala)
         ouvir.hidden = true;
     else
@@ -713,9 +742,11 @@ const chaveChega = $$('#painel [data-chega]'), abrirPainel = (sigla, cidade) => 
         if (!v)
             return;
         $('#atraso').style.setProperty('--a', a);
-        saida.textContent = a ? duracao(a) : 'No horário';
-        mais.textContent = a ? '+' + a : '0';
-        min.setAttribute('aria-valuetext', a ? duracao(a) : 'no horário');
+        const pergunta = viagem.dela && !a;
+        saida.textContent = a ? duracao(a) : pergunta ? 'Arraste' : '0\u00a0min';
+        mais.textContent = a ? '+' + a : pergunta ? '?' : '0';
+        $('#mais-diz').textContent = pergunta ? 'quanto' : 'min';
+        min.setAttribute('aria-valuetext', a ? duracao(a) : 'nenhum atraso informado');
         const seg = viagem.dela ? null : V.painel(v.para.sigla, false, v.chegada + 85 * MIN, 5).filter(comercial).find((x) => x.para !== v.de), folga = seg && Math.round((seg.partida - v.chegada) / MIN), nova = seg && folga - a, avisa = b ? [v.chegada - 15 * MIN, v.para] : [v.partida - 45 * MIN, v.de];
         lista.replaceChildren(linha('sino', a ? 'O aviso muda junto' : 'O aviso toca', horaLocal(...avisa), horaLocal(avisa[0] + a * MIN, avisa[1])), linha('aviao', b ? `Pousa em ${v.para.nome}` : `Você chega em ${v.para.nome}`, horaLocal(v.chegada, v.para), horaLocal(v.chegada + a * MIN, v.para)), ...(seg ? [linha('relogio', nova < 0 ? `Conexão para ${seg.para.nome}. Fale já com a companhia` : nova < 60 ? `Conexão para ${seg.para.nome}. Vai ser corrido` : `Conexão para ${seg.para.nome}`, duracao(folga), nova < 0 ? `−${duracao(-nova)}` : duracao(nova), nova < 60)] : []));
     };
@@ -727,7 +758,6 @@ const chaveChega = $$('#painel [data-chega]'), abrirPainel = (sigla, cidade) => 
             tocou = true;
     } if (viagem.voo) {
         min.value = String(viagem.dela ? viagem.atraso : min.value);
-        $('#quem-atrasou').textContent = `${viagem.dela ? 'Se a companhia avisar, diga' : 'A companhia avisou? Diga'} quanto, uma vez só. O resto se ajeita sozinho.`;
         pintar();
     } });
     let ate;
@@ -761,7 +791,7 @@ const chaveChega = $$('#painel [data-chega]'), abrirPainel = (sigla, cidade) => 
         return; const c = chegada(), r = c - agora(); if (r <= 0) {
         v = null;
         return pintar();
-    } const s = Math.ceil(r / 1000); const h = horaLocal(c, v.para); pousa.textContent = h; conta.textContent = r < HORA ? `Faltam ${Math.floor(s / 60)} min ${doisD(s % 60)} s` : falta(r); $('#resposta').textContent = falta(r); $('#falta-diz').textContent = `${v.para.nome}, ${semPonto(quando(c, v.para))}. Pousa ${crase(h)}`; $('#falta-base').textContent = v === viagem.voo && viagem.atraso ? `Já com ${duracao(viagem.atraso)} de atraso.` : 'Horário previsto.'; escrever('aviso-hora', horaLocal(c - 15 * MIN, v.para)); };
+    } const s = Math.ceil(r / 1000); const h = horaLocal(c, v.para); pousa.textContent = h; conta.textContent = `${r < HORA ? `Faltam ${Math.floor(s / 60)} min ${doisD(s % 60)} s` : falta(r)} para pousar`; $('#resposta').textContent = falta(r).replace(/^Faltam? /, 'Pousa em '); $('#falta-diz').textContent = `${v.para.nome}, ${semPonto(quando(c, v.para))}. Pousa ${crase(h)}`; $('#falta-base').textContent = v === viagem.voo && viagem.atraso ? `Já com ${duracao(viagem.atraso)} de atraso.` : 'Horário previsto.'; escrever('aviso-hora', horaLocal(c - 15 * MIN, v.para)); };
     const pintar = () => { const n = qual(); if (!n)
         return; if (n !== v) {
         v = n;
@@ -805,11 +835,11 @@ const chaveChega = $$('#painel [data-chega]'), abrirPainel = (sigla, cidade) => 
     ouvintes.push(provar);
 }
 {
-    const CIDADES = [['GRU', 'São Paulo'], ['GIG', 'Rio'], ['BSB', 'Brasília'], ['CNF', 'BH'], ['SSA', 'Salvador'], ['REC', 'Recife'], ['FOR', 'Fortaleza'], ['NAT', 'Natal'], ['POA', 'Porto Alegre'], ['FLN', 'Floripa'], ['CWB', 'Curitiba'], ['GYN', 'Goiânia'], ['MAO', 'Manaus'], ['BEL', 'Belém'], ['CGB', 'Cuiabá'], ['VIX', 'Vitória'], ['IGU', 'Foz']], S = 'http://www.w3.org/2000/svg', rotas = $('#rotas'), carimbos = $('#carimbos'), soma = $('#soma'), lista = $('#cidades');
-    let foi = [], tocou = false, antes = 0;
+    const CIDADES = [['GRU', 'São Paulo'], ['GIG', 'Rio'], ['BSB', 'Brasília'], ['CNF', 'BH'], ['SSA', 'Salvador'], ['REC', 'Recife'], ['FOR', 'Fortaleza'], ['NAT', 'Natal'], ['POA', 'Porto Alegre'], ['FLN', 'Floripa'], ['CWB', 'Curitiba'], ['GYN', 'Goiânia'], ['MAO', 'Manaus'], ['BEL', 'Belém']], S = 'http://www.w3.org/2000/svg', rotas = $('#rotas'), carimbos = $('#carimbos'), soma = $('#soma'), lista = $('#cidades');
+    let foi = [], tocou = false, mexeu = false, antes = 0;
     const ponto = (p) => [(p.lon - mapa.x0) * mapa.k * 10, (mapa.y0 - p.lat) * 10], el = (t, a) => { const e = document.createElementNS(S, t); for (const [k, x] of Object.entries(a))
         e.setAttribute(k, x); return e; };
-    const apagar = botao('apagar', icone('volta'), () => { tocou = true; foi.pop(); pintar(); });
+    const apagar = botao('apagar', icone('volta'), () => { tocou = mexeu = true; foi.pop(); pintar(); });
     apagar.setAttribute('aria-label', 'Tirar a última cidade');
     const pintar = () => {
         const p = foi.map((s) => V.porSigla[s]);
@@ -834,7 +864,7 @@ const chaveChega = $$('#painel [data-chega]'), abrirPainel = (sigla, cidade) => 
         antes = foi.length;
         const n = p.length - 1;
         if (n < 1) {
-            soma.textContent = p.length ? `Saindo de ${CIDADES.find(([s]) => s === foi[0])[1]}. E depois?` : 'Comece pela sua cidade.';
+            soma.textContent = p.length ? `Saindo de ${CIDADES.find(([s]) => s === foi[0])?.[1] ?? V.porSigla[foi[0]].nome}. E depois?` : 'Comece pela sua cidade.';
         }
         else {
             const volta = Math.round((km / 40075) * 100);
@@ -847,9 +877,11 @@ const chaveChega = $$('#painel [data-chega]'), abrirPainel = (sigla, cidade) => 
         antes = 0;
         rotas.replaceChildren();
         soma.setAttribute('aria-live', 'polite');
-    } tocou = true; if (foi.at(-1) !== s)
+    } tocou = mexeu = true; if (foi.at(-1) !== s)
         foi.push(s); pintar(); }); b.dataset.s = s; return no('li', '', b); }), no('li', '', apagar));
     pintar();
+    ouvintes.push(() => { const v = viagem.voo, rota = [v?.de.sigla, v?.para.sigla]; if (!viagem.dela || mexeu || String(foi) === String(rota))
+        return; tocou = true; foi = rota; antes = 0; rotas.replaceChildren(); $('#passaporte-diz').textContent = 'O seu voo já está no mapa. Toque nas outras cidades por onde passou, na ordem.'; pintar(); });
     aoVer($('.album'), async () => { for (const s of ['GRU', 'REC', 'BSB', 'POA', 'GRU']) {
         if (tocou)
             return;
@@ -859,6 +891,7 @@ const chaveChega = $$('#painel [data-chega]'), abrirPainel = (sigla, cidade) => 
             await espera(560);
     } }, 0.35);
 }
+$('#primeira-vez').addEventListener('click', () => { $('#primeiro-voo').open = true; });
 aoVer($('#painel'), () => $$('.telas img').forEach((i) => { i.loading = 'eager'; }), 0.05);
 {
     const telas = $('.telas'), ajustar = () => { if (telas.scrollWidth > telas.clientWidth + 4)
