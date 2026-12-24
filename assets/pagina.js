@@ -232,9 +232,10 @@ const daMadrugada = (t, p) => horaLocal(t, p) < '05' && horaLocal(agora(), p) >=
 const virada = (t, p) => { const d = local(t, p); return d.getUTCHours() < 5 ? ` Atenção: é na virada de ${diaDaSemana(new Date(+d - DIA))} para ${diaDaSemana(d)}.` : ''; };
 const crase = (h) => (h < '02' ? 'à' : 'às'), as = (h) => `${crase(h)} ${h}`;
 const duracao = (min) => (min < 60 ? `${min}\u00a0min` : `${Math.floor(min / 60)}\u00a0h${min % 60 ? '\u00a0' + doisD(min % 60) : ''}`);
-const fusos = (v) => { const dif = (v.para.fuso - v.de.fuso) / 60, n = Math.abs(dif); return !dif ? (v.de.fuso === brasilia.fuso ? '' : ' As horas são as de lá.') : ` ${v.para.nome} está ${n === 1 ? '1 hora' : `${n} horas`} ${dif > 0 ? 'à frente' : 'atrás'}: são ${duracao((v.chegada - v.partida) / MIN)} de voo.`; };
+const fusos = (v) => { const dif = (v.para.fuso - v.de.fuso) / 60, n = Math.abs(dif); return !dif ? (v.de.fuso === brasilia.fuso ? '' : ' As horas são as de lá.') : ` ${v.para.cidade} está ${n === 1 ? '1 hora' : `${n} horas`} ${dif > 0 ? 'à frente' : 'atrás'}: são ${duracao((v.chegada - v.partida) / MIN)} de voo.`; };
 const contagem = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600); return h >= 24 ? `${Math.floor(h / 24)} d ${h % 24} h ${Math.floor(s / 60) % 60} min` : [h, Math.floor(s / 60) % 60, s % 60].map(doisD).join(':'); };
-const falta = (ms) => { const m = Math.max(0, Math.ceil(ms / MIN)), h = Math.floor(m / 60), d = Math.floor(h / 24); return d ? `${d === 1 ? 'Falta 1\u00a0dia' : `Faltam ${d}\u00a0dias`}${h % 24 ? ` e ${h % 24}\u00a0h` : ''}` : h ? `Faltam ${h}\u00a0h${m % 60 ? `\u00a0${m % 60}\u00a0min` : ''}` : m === 1 ? 'Falta 1\u00a0minuto' : `Faltam ${m}\u00a0minutos`; };
+const emPalavras = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)), m = Math.floor(s / 60), h = Math.floor(m / 60); return h >= 24 ? `${Math.floor(h / 24)} d ${h % 24} h` : h ? `${h} h ${doisD(m % 60)} min` : `${m} min ${doisD(s % 60)} s`; };
+const falta = (ms) => { const m = Math.max(0, Math.ceil(ms / MIN)), h = Math.floor(m / 60), d = Math.floor(h / 24); return d ? `${d === 1 ? 'Falta 1\u00a0dia' : `Faltam ${d}\u00a0dias`}${h % 24 ? ` e ${h % 24}\u00a0h` : ''}` : h ? `Falta${h > 1 ? 'm' : ''} ${h}\u00a0h${m % 60 ? `\u00a0${m % 60}\u00a0min` : ''}` : m === 1 ? 'Falta 1\u00a0minuto' : `Faltam ${m}\u00a0minutos`; };
 const EXEMPLO = { portao: '12', assento: '8A' }, viagem = { voo: null, portao: EXEMPLO.portao, assento: EXEMPLO.assento, atraso: 0, buscar: false, dela: false, recebido: false, digitado: false }, ouvintes = [];
 const mudar = (x) => { Object.assign(viagem, x); ouvintes.forEach((f) => f(viagem)); };
 const sorteio = (sigla, chega, de, horas, gosto) => { for (const h of [horas, horas * 3, 14]) {
@@ -244,7 +245,9 @@ const sorteio = (sigla, chega, de, horas, gosto) => { for (const h of [horas, ho
 } return null; };
 const MOTIVA = 'https://aeroportos.motiva.com.br/', PAINEL = { GRU: 'https://www.gru.com.br/pt/passageiro/voos/chegadas-e-partidas', BSB: 'https://www.bsb.aero/passageiros/voos-online', GIG: 'https://www.riogaleao.com/passageiros/voos/painel-de-voos/', SDU: 'https://voosonlinecore.infraero.gov.br/', VCP: 'https://www.viracopos.com/pt_br/passageiro/painel-de-voos.htm', CNF: 'https://www.bh-airport.com.br/pt-BR/find-your-flight', SSA: 'https://www.salvador-airport.com.br/index.php/pt-br/partidas-e-chegadas', POA: 'https://portoalegre-airport.com.br/pt/painel-de-voos', FLN: 'https://floripa-airport.com/painel-de-voos', FOR: 'https://fortaleza-airport.com.br/pt/painel-de-voos', BEL: 'https://www.aeroportodebelem.com.br/painel-de-voos/', MAO: 'https://www.airport-manaus.com.br/pt-br/partidas-e-chegadas', NAT: 'https://natal-airport.com/painel-de-voos', CWB: MOTIVA + 'curitiba-pr/voos/', GYN: MOTIVA + 'goiania-go/voos/', NVT: MOTIVA + 'navegantes-sc/voos/', IGU: MOTIVA + 'foz-do-iguacu-pr/voos/', SLZ: MOTIVA + 'sao-luis-ma/voos/', IMP: MOTIVA + 'imperatriz-ma/voos/' };
 const COMPANHIA = { LA: 'https://www.latamairlines.com/br/pt/flight-status', G3: 'https://b2c.voegol.com.br/status-de-voo/' }, DA_AENA = ['CGH', 'REC', 'MCZ', 'JPA', 'AJU'], VAZIO = ['SSA'], SEM_PORTAO = ['GIG', 'VCP', 'BEL', 'MAO'];
-const conferir = (v, chega) => { const p = chega ? v.para : v.de, painel = PAINEL[p.sigla] && { url: PAINEL[p.sigla], em: 'no', nome: `painel oficial ${{ GIG: 'do', SDU: 'do' }[p.sigla] ?? 'de'} ${p.nome}`, portao: chega || !SEM_PORTAO.includes(p.sigla) }, cia = COMPANHIA[v.numero.slice(0, 2)] && { url: COMPANHIA[v.numero.slice(0, 2)], em: 'na', nome: 'página da companhia', portao: true }; return VAZIO.includes(p.sigla) ? cia || null : painel && !painel.portao ? cia || painel : painel || cia || (DA_AENA.includes(p.sigla) ? { url: 'https://www.aenabrasil.com.br/', em: 'no', nome: 'site da Aena' } : null); };
+const conferir = (v, chega) => { const p = chega ? v.para : v.de, painel = PAINEL[p.sigla] && { url: PAINEL[p.sigla], em: 'no', nome: `painel oficial ${{ GIG: 'do', SDU: 'do' }[p.sigla] ?? 'de'} ${p.nome}`, portao: chega || !SEM_PORTAO.includes(p.sigla), letras: ['POA', 'FOR'].includes(p.sigla), chegadas: chega }, cia = COMPANHIA[v.numero.slice(0, 2)] && { url: COMPANHIA[v.numero.slice(0, 2)], em: 'na', nome: 'página da companhia', portao: true, letras: v.numero.startsWith('LA') }; return VAZIO.includes(p.sigla) ? cia || null : painel && !painel.portao ? cia || painel : painel || cia || (DA_AENA.includes(p.sigla) ? { url: 'https://www.aenabrasil.com.br/', em: 'no', nome: 'site da Aena' } : null); };
+const segunda = (v, o) => (o.em === 'no' ? COMPANHIA[v.numero.slice(0, 2)] && { url: COMPANHIA[v.numero.slice(0, 2)], em: 'na', nome: 'página da companhia' } : null);
+const procure = (v, o) => `${o.chegadas ? ' Lá, toque em Chegadas e ' : ' Lá, '}procure por ${o.letras ? v.numero : v.codigo.replace(/^\D+/, '')}.`, artigo = (o) => (o.em === 'na' ? 'a' : 'o');
 const eloDe = (o) => { const a = no('a', '', o.nome); a.href = o.url; a.target = '_blank'; a.rel = 'noopener'; return a; };
 const lugar = (p) => (p.sigla === 'GRU' ? 'São Paulo (Guarulhos)' : p.cidade.includes(p.nome) ? p.cidade : `${p.cidade} (${p.nome})`);
 const virar = (pal, novo, ms = 130) => {
@@ -279,7 +282,7 @@ const anoitecer = (t) => { const m = minutoDoDia(t), n = !aoVivo && (m >= 1110 |
     ceu.pintar(n ? NOITE : SOL);
 } }, mostrarAgora = () => { voltarAgora.hidden = aoVivo; diaTodo.hidden = !aoVivo || calmo; };
 const seu = $('#t-seu'), um = $('#t-um'), VERSOS = ['traz a filha.', 'traz a vó.', 'leva você.', 'traz o filho.', 'é o seu.'];
-const anunciar = () => { $('#t-lido').textContent = `${contado} aviões no ar. ${um.textContent} ${roda || !viagem.dela ? 'é o seu.' : seu.dataset.fim ?? seu.textContent}`; telaCeu.setAttribute('aria-label', `Mapa do Brasil com ${contado} voos domésticos no ar, pelo horário previsto`); };
+const anunciar = () => { $('#t-lido').textContent = `${viagem.recebido ? '' : `${contado} aviões no ar. `}${um.textContent} ${roda || !viagem.dela ? 'é o seu.' : seu.dataset.fim ?? seu.textContent}`; telaCeu.setAttribute('aria-label', `Mapa do Brasil com ${contado} voos domésticos no ar, pelo horário previsto`); };
 const caber = () => { seu.style.fontSize = ''; const h = seu.closest('h1').getBoundingClientRect(), c = $('#achado'), livre = largo.matches && !c.hidden ? c.getBoundingClientRect().left - h.left - 26 : largo.matches ? h.width * 1.3 : h.width, r = document.createRange(); r.selectNodeContents(seu); const w = r.getBoundingClientRect().width; if (w > livre)
     seu.style.fontSize = `${Math.floor((livre / w) * 1000) / 1000}em`; };
 addEventListener('resize', caber);
@@ -354,8 +357,8 @@ const titular = () => { const v = viagem.voo; if (!viagem.dela) {
     verso('é o seu.');
 }
 else if (viagem.recebido) {
-    um.textContent = 'Este';
-    verso(chegadaDita() <= agora() ? 'já pousou?' : saida() > agora() ? 'ainda não.' : quandoVai('pousa', chegadaDita(), v.para));
+    um.textContent = 'Este voo';
+    verso(chegadaDita() <= agora() ? 'já pousou?' : quandoVai('pousa', chegadaDita(), v.para));
 }
 else if (saida() <= agora()) {
     um.textContent = 'Este';
@@ -365,17 +368,17 @@ else {
     um.textContent = 'O seu';
     verso(quandoVai('sai', saida(), v.de));
 } anunciar(); };
-const situacao = (v) => { const t = agora(), p = saida(), c = chegadaDita(); return c <= t ? 'Pelo horário previsto, já pousou.' : p <= t ? `Pelo horário previsto, está no ar. ${falta(c - t)} para pousar.${fusos(v)}` : `${viagem.buscar ? `${falta(c - t)} para pousar` : `${falta(p - t)} para sair`}.${virada(p, v.de)}${fusos(v)}`; };
+const situacao = (v) => { const t = agora(), p = saida(), c = chegadaDita(); return c <= t ? 'Pelo horário previsto, já pousou.' : p <= t ? `Pelo horário previsto, já deveria estar no ar. ${falta(c - t)} para pousar.${fusos(v)}` : `${viagem.buscar ? `${falta(c - t)} para pousar` : `${falta(p - t)} para sair`}.${viagem.buscar ? virada(c, v.para) : virada(p, v.de)}${fusos(v)}`; };
 const noDia = () => { const v = viagem.voo; return saida() - agora() < 12 * HORA || diaLocal(saida(), v.de) === diaLocal(agora(), v.de); }, trocarSe = (e, chave, ...filhos) => { if (e.dataset.chave === chave)
     return; e.dataset.chave = chave; e.replaceChildren(...filhos); };
 const pintarCerto = () => { const v = viagem.voo, o = conferir(v, esperando()), e = $('#a-certo'), d = noDia(); if (viagem.atraso)
     trocarSe(e, 'a' + viagem.atraso + viagem.recebido, viagem.recebido ? `Já com ${duracao(viagem.atraso)} de atraso, segundo quem mandou.` : `Já com os ${duracao(viagem.atraso)} de atraso que você informou.`);
 else if (o)
-    trocarSe(e, o.url + d, d ? `Hora marcada. Atrasou? Veja ${o.em} ` : `Hora marcada. No dia, confira ${o.em} `, eloDe(o), '.');
+    trocarSe(e, o.url + d, ...(d ? [`Hora marcada. Atrasou ou foi cancelado? Veja ${o.em} `, eloDe(o), ...(segunda(v, o) ? [' ou na ', eloDe(segunda(v, o))] : []), '.' + procure(v, o)] : [`Hora marcada. No dia, ${artigo(o)} ${o.nome} diz se atrasou ou foi cancelado.`]));
 else
-    trocarSe(e, 'nada', 'Hora marcada. Se atrasou, só a companhia sabe.'); };
+    trocarSe(e, 'nada', 'Hora marcada. Se atrasou ou foi cancelado, só a companhia sabe.'); };
 const pintarAchado = () => { const v = viagem.voo; if (!viagem.dela || achado.hidden)
-    return; escrever('a-num', v.numero); escrever('a-rota', `${lugar(v.de)} → ${lugar(v.para)}`); escrever('a-dia', `Sai ${quando(saida(), v.de)}`); escrever('a-dia-pousa', diaLocal(chegadaDita(), v.para) === diaLocal(saida(), v.de) ? 'Pousa' : `Pousa ${quando(chegadaDita(), v.para)}`); escrever('a-sai', horaLocal(saida(), v.de)); escrever('a-pousa', horaLocal(chegadaDita(), v.para)); escrever('a-diz', situacao(v)); pintarCerto(); };
+    return; escrever('a-num', v.numero); escrever('a-rota', `${lugar(v.de)} → ${lugar(v.para)}`); escrever('a-dia', `Sai ${quando(saida(), v.de)}`); escrever('a-dia-pousa', diaLocal(chegadaDita(), v.para) === diaLocal(saida(), v.de) ? 'Pousa' : `Pousa ${quando(chegadaDita(), v.para)}`); escrever('a-sai', horaLocal(saida(), v.de)); escrever('a-pousa', horaLocal(chegadaDita(), v.para)); escrever('a-diz', situacao(v)); $('#achado .botao').textContent = viagem.buscar ? 'Ver quanto falta' : 'Ver o bilhete'; pintarCerto(); };
 ouvintes.push(() => { if (viagem.dela && !achado.hidden) {
     titular();
     pintarAchado();
@@ -383,7 +386,8 @@ ouvintes.push(() => { if (viagem.dela && !achado.hidden) {
     e.hidden = viagem.dela && saida() - 45 * MIN <= agora(); for (const e of [$('#aviso'), $('#aviso').previousElementSibling])
     e.hidden = viagem.dela && chegadaDita() - 15 * MIN <= agora(); $('#noite-abre').hidden = viagem.buscar; abertura.classList.toggle('recebido', viagem.recebido); for (const s of ['#portao', '#picote-placa', '#passaporte', '#picote-passaporte'])
     $(s).hidden = viagem.buscar; for (const s of ['#painel', '#picote-painel'])
-    $(s).hidden = viagem.digitado && !querPainel; });
+    $(s).hidden = viagem.digitado && !querPainel; for (const s of ['#atraso', '#picote-atraso'])
+    $(s).hidden = viagem.dela && !noDia(); });
 let querPainel = /^#(painel|achar-voo)$/.test(location.hash);
 document.addEventListener('click', (e) => { if (!e.target.closest?.('a[href="#painel"],a[href="#achar-voo"],#painel'))
     return; querPainel = true; for (const s of ['#painel', '#picote-painel'])
@@ -404,7 +408,7 @@ const escolher = (v, doDia = [v], doMapa = false) => {
     const novo = !viagem.dela || viagem.voo.numero !== v.numero || viagem.voo.partida !== v.partida;
     if (novo)
         feito.remove();
-    mudar({ voo: v, dela: true, recebido: false, ...(novo ? { atraso: 0, portao: '', assento: '', digitado: !doMapa } : {}) });
+    mudar({ voo: v, dela: true, recebido: false, ...(novo ? { ...anotado(v), digitado: !doMapa } : {}) });
     achado.hidden = false;
     pista.hidden = true;
     abertura.classList.add('perto');
@@ -427,8 +431,9 @@ const pintarDias = (v, doDia) => {
     const comFoco = dias.contains(document.activeElement) || trechos.contains(document.activeElement);
     dias.dataset.hoje = hoje();
     const la = diaLocal(agora(), v.de), opcoes = proximos(v.numero, hoje(), 5, v.de, true).map(([x]) => x);
-    if (!opcoes.some((x) => x.partida === v.partida))
-        opcoes.splice(4, 1, v);
+    for (const k of [acabou(v), v])
+        if (k && !opcoes.some((x) => x.partida === k.partida))
+            opcoes.splice(4, 1, k);
     opcoes.sort((a, b) => a.partida - b.partida);
     $$('button', dias).forEach((b) => b.remove());
     dataEscolhida.value = diaLocal(v.partida, v.de);
@@ -460,7 +465,7 @@ dataEscolhida.addEventListener('change', () => { const v = viagem.voo, iso = dat
 }
 else {
     dataEscolhida.value = diaLocal(v.partida, v.de);
-    responder(frase(`O ${v.numero} não aparece na programação de ${pedido.getUTCDate()} ${mesCurto.format(pedido)} em diante.`));
+    responder(frase(`O ${v.numero} não aparece na programação de ${pedido.getUTCDate()} ${mesCurto.format(pedido)} ${pedido.getUTCFullYear()} em diante.`));
 } });
 dataEscolhida.addEventListener('click', () => { try {
     if (largo.matches)
@@ -477,7 +482,7 @@ const limpar = (foco) => { if (viagem.dela) {
     responder(ajuda);
 } };
 $('#ceu-todo').addEventListener('click', () => { if (viagem.digitado)
-    guardar(null); porBuscar(false); limpar(true); });
+    guardar(null); limpar(true); porBuscar(false); });
 const responder = (...x) => diz.replaceChildren(...x), frase = (...x) => no('p', '', ...x), aoPainel = (texto, sigla, cidade) => { const a = no('a', '', texto); a.href = '#achar-voo'; if (sigla)
     a.addEventListener('click', () => abrirPainel(sigla, cidade)); return a; };
 const APELIDO = { 'SAO PAULO': 'GRU CGH', SP: 'GRU CGH', SAMPA: 'GRU CGH', RIO: 'GIG SDU', BH: 'CNF', FLORIPA: 'FLN', FOZ: 'IGU' };
@@ -518,7 +523,7 @@ const achar = (texto) => {
         const [v, doDia] = r[0], foi = acabou(v);
         numero.value = v.numero;
         numero.blur();
-        responder(frase(foi ? `O de hoje já devia ter pousado, ${as(horaLocal(foi.chegada, foi.para))}. Se o seu é outro, escolha o dia.` : 'Achei.'));
+        responder(frase(foi ? `O de ${diaLocal(foi.partida, foi.de) === diaLocal(agora(), foi.de) ? 'hoje' : 'ontem'} já devia ter pousado, ${as(horaLocal(foi.chegada, foi.para))}. Se o seu é outro, escolha o dia.` : 'Achei.'));
         escolher(foi ?? v, foi ? [foi] : doDia);
         setTimeout(mostrarAchado, 420);
         return;
@@ -539,7 +544,7 @@ setInterval(() => { if (naTela && !document.hidden && viagem.dela) {
     oferecerAgenda();
 } }, 15000);
 const LINK = /^#(buscar-)?([A-Z0-9]{3,8})-(\d{4}-\d\d-\d\d)(?:-([A-Z]{3}))?(?:\+(\d{1,3}))?$/;
-const COFRE = 'portao', guardado = () => { try {
+const COFRE = 'portao', semAtraso = (x) => (x ?? '').replace(/\+\d+$/, ''), guardado = () => { try {
     return JSON.parse(localStorage.getItem(COFRE));
 }
 catch {
@@ -555,12 +560,18 @@ catch {
     return false;
 } };
 let salvo = false;
-const usar = () => ({ digitado: viagem.dela && (viagem.digitado || !guardado()) });
-const chaveDoVoo = () => { const v = viagem.voo, iso = diaLocal(v.partida, v.de); return `${v.numero}-${iso}${V.buscar(v.numero, iso).length > 1 ? '-' + v.de.sigla : ''}${viagem.atraso ? '+' + viagem.atraso : ''}`; };
+const chaveDe = (v) => { const iso = diaLocal(v.partida, v.de); return `${v.numero}-${iso}${V.buscar(v.numero, iso).length > 1 ? '-' + v.de.sigla : ''}`; }, chaveDoVoo = () => chaveDe(viagem.voo) + (viagem.atraso ? '+' + viagem.atraso : '');
+const anotado = (v) => { const [portao = '', assento = '', atraso = 0] = guardado()?.notas?.[chaveDe(v)] ?? []; return { portao, assento, atraso }; };
+const meuVoo = () => { const g = guardado(), [, , num, iso, de, atraso] = g?.link?.match(LINK) ?? []; if (!num)
+    return null; const r = V.buscar(num, iso), v = r.find((x) => x.de.sigla === de) ?? r[0]; return v && v.chegada + +(atraso ?? 0) * MIN > agora() - 3 * HORA ? g : null; };
+const usar = () => ({ digitado: viagem.dela && (viagem.digitado || !meuVoo()) });
 let aGuardar;
 const gravarAgora = () => { clearTimeout(aGuardar); const h = viagem.dela ? '#' + (viagem.recebido ? 'buscar-' : '') + chaveDoVoo() : ''; if (h && viagem.digitado) {
-    const { portao, assento, buscar } = viagem, era = salvo;
-    salvo = guardar({ link: '#' + chaveDoVoo(), portao, assento, buscar });
+    const { portao, assento, atraso, buscar } = viagem, era = salvo, k = chaveDe(viagem.voo), notas = { ...guardado()?.notas };
+    delete notas[k];
+    if (portao || assento || atraso)
+        notas[k] = [portao, assento, atraso];
+    salvo = guardar({ link: '#' + chaveDoVoo(), buscar, notas: Object.fromEntries(Object.entries(notas).slice(-6)) });
     if (salvo !== era)
         pintarBilhete();
 } if (h ? location.hash === h : !LINK.test(location.hash))
@@ -594,35 +605,63 @@ $$('.mandar').forEach((b) => b.addEventListener('click', () => mandar(b)));
 const UA = navigator.userAgent, android = /Android/.test(UA), abreFolha = /iPhone|iPad/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1), embutido = /Instagram|FBA[NV]|FB_IAB|TikTok|musical_ly/.test(UA), FUSO = { '-180': 'America/Sao_Paulo', '-240': 'America/Manaus', '-300': 'America/Rio_Branco', '-120': 'America/Noronha' };
 const esperando = () => viagem.buscar || saida() <= agora();
 const avisos = () => (esperando() ? [[60, 'Falta 1 hora para pousar'], [15, 'Faltam 15 minutos para pousar']] : [[180, 'Faltam 3 horas para o voo'], [45, 'Faltam 45 minutos: confira o portão']]).filter(([m]) => (esperando() ? chegadaDita() : saida()) - m * MIN > agora());
-const agendar = (b) => {
-    const v = viagem.voo, chega = esperando(), t = chega ? chegadaDita() : saida(), p = chega ? v.para : v.de, o = conferir(v, chega), limpo = (x) => x.replace(/[\\,;]/g, '\\$&').replace(/\n/g, '\\n'), hora = (q, k) => `;TZID=${FUSO[k.fuso]}:${local(q, k).toISOString().slice(0, 19).replace(/[-:]/g, '')}`, desvio = (f) => `-0${-f / 60}00`;
-    const fim = chega ? t + 30 * MIN : chegadaDita(), titulo = chega ? `${v.numero} pousa em ${v.para.nome}` : `${v.numero} · ${v.de.nome} → ${v.para.nome}`, onde = `${lugar(p)}, aeroporto ${p.sigla}`, notas = `${viagem.atraso ? `Já com ${duracao(viagem.atraso)} de atraso` : 'Hora marcada'}. Se mudar, a agenda não fica sabendo.\n${o ? `\n${o.portao && !chega ? 'Portão e atraso' : 'Atraso'}: ${o.url}` : ''}\nQuanto falta: ${location.origin}/#${chega ? 'buscar-' : ''}${chaveDoVoo()}`;
+const porNaAgenda = ({ uid, t, fim, p, q = p, titulo, onde, notas, toques }) => {
     if (android) {
         const z = (x) => new Date(x + SALTO).toISOString().slice(0, 19).replace(/[-:]/g, '') + 'Z', u = new URL('https://calendar.google.com/calendar/render');
-        for (const [k, x] of Object.entries({ action: 'TEMPLATE', text: titulo, dates: `${z(t)}/${z(fim)}`, location: onde, details: notas }))
+        for (const [k, x] of Object.entries({ action: 'TEMPLATE', text: titulo, dates: `${z(t)}/${z(fim)}`, location: onde ?? '', details: notas }))
             u.searchParams.set(k, x);
         window.open(u, '_blank', 'noopener');
-        return depois(b, 'Salvou na agenda?');
+        return;
     }
-    const linhas = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Orquestrator//Portao//PT-BR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', ...[...new Set([v.de.fuso, v.para.fuso])].flatMap((f) => ['BEGIN:VTIMEZONE', 'TZID:' + FUSO[f], 'BEGIN:STANDARD', 'DTSTART:19700101T000000', 'TZOFFSETFROM:' + desvio(f), 'TZOFFSETTO:' + desvio(f), 'END:STANDARD', 'END:VTIMEZONE']),
-        'BEGIN:VEVENT', `UID:${chaveDoVoo().replace(/\+\d+$/, '')}${chega ? '-pouso' : ''}@portao.orquestrator.ai`, `SEQUENCE:${Math.floor(Date.now() / 1000)}`, `DTSTAMP:${new Date().toISOString().slice(0, 19).replace(/[-:]/g, '')}Z`, 'DTSTART' + hora(t, p), 'DTEND' + (chega ? hora(fim, p) : hora(fim, v.para)), 'SUMMARY:' + limpo(titulo), 'LOCATION:' + limpo(onde),
-        'DESCRIPTION:' + limpo(notas), ...avisos().flatMap(([m, x]) => ['BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + limpo(x), `TRIGGER:-PT${m}M`, 'END:VALARM']), 'END:VEVENT', 'END:VCALENDAR'];
+    const limpo = (x) => x.replace(/[\\,;]/g, '\\$&').replace(/\n/g, '\\n'), hora = (x, k) => `;TZID=${FUSO[k.fuso]}:${local(x, k).toISOString().slice(0, 19).replace(/[-:]/g, '')}`, desvio = (f) => `-0${-f / 60}00`;
+    const linhas = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Orquestrator//Portao//PT-BR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', ...[...new Set([p.fuso, q.fuso])].flatMap((f) => ['BEGIN:VTIMEZONE', 'TZID:' + FUSO[f], 'BEGIN:STANDARD', 'DTSTART:19700101T000000', 'TZOFFSETFROM:' + desvio(f), 'TZOFFSETTO:' + desvio(f), 'END:STANDARD', 'END:VTIMEZONE']),
+        'BEGIN:VEVENT', `UID:${uid}@portao.orquestrator.ai`, `SEQUENCE:${Math.floor(Date.now() / 1000)}`, `DTSTAMP:${new Date().toISOString().slice(0, 19).replace(/[-:]/g, '')}Z`, 'DTSTART' + hora(t, p), 'DTEND' + hora(fim, q), 'SUMMARY:' + limpo(titulo), ...(onde ? ['LOCATION:' + limpo(onde)] : []), 'DESCRIPTION:' + limpo(notas), ...toques.flatMap(([m, x]) => ['BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + limpo(x), `TRIGGER:-PT${m}M`, 'END:VALARM']), 'END:VEVENT', 'END:VCALENDAR'];
     const u = URL.createObjectURL(new Blob([linhas.map((l) => l.match(/.{1,60}/gu).join('\r\n ')).join('\r\n') + '\r\n'], { type: 'text/calendar;charset=utf-8' })), a = no('a');
     a.href = u;
-    a.download = `voo-${v.numero}.ics`;
+    a.download = `${uid}.ics`;
     a.hidden = true;
     document.body.append(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(u), 6e4);
-    depois(b, abreFolha ? 'Salvou na agenda?' : 'Abra o arquivo que baixou e salve na agenda.');
+};
+const SALVOU = abreFolha || android ? 'Salvou na agenda?' : 'Abra o arquivo que baixou e salve na agenda.';
+const agendar = (b) => {
+    const v = viagem.voo, chega = esperando(), t = chega ? chegadaDita() : saida(), p = chega ? v.para : v.de, o = conferir(v, chega);
+    porNaAgenda({ uid: chaveDe(v) + (chega ? '-pouso' : ''), t, fim: chega ? t + 30 * MIN : chegadaDita(), p, q: chega ? p : v.para, titulo: chega ? `${v.numero} pousa em ${v.para.nome}` : `${v.numero} · ${v.de.nome} → ${v.para.nome}`, onde: `${lugar(p)}, aeroporto ${p.sigla}`, toques: avisos(),
+        notas: `${viagem.atraso ? `Já com ${duracao(viagem.atraso)} de atraso` : 'Hora marcada'}. Se mudar, a agenda não fica sabendo.\n${o ? `\n${o.portao && !chega ? 'Portão e atraso' : 'Atraso'}, no dia: ${o.url}\n${procure(v, o).trim()}` : ''}\nQuanto falta: ${location.origin}/#${chega ? 'buscar-' : ''}${chaveDoVoo()}` });
+    depois(b, SALVOU, true);
 };
 $$('.agenda').forEach((b) => b.addEventListener('click', () => agendar(b)));
-const oferecerAgenda = () => { const nao = embutido || (viagem.dela && !avisos().length); $$('.acoes .agenda').forEach((b) => { b.hidden = nao; }); $('#noite-hoje .quando-falta').hidden = nao; };
+const oferecerAgenda = () => { const nao = embutido || (viagem.dela && !avisos().length); $$('.acoes .agenda').forEach((b) => { b.hidden = nao; }); };
 ouvintes.push(oferecerAgenda);
 const feito = no('div', 'feito');
 feito.setAttribute('role', 'status');
-const depois = (b, titulo) => { const pedir = $('.decolagem .pedir').cloneNode(true); pedir.classList.add('preto-cheio'); (b.closest('.acoes') ?? b.closest('ul')).after(feito); feito.replaceChildren(no('p', '', no('b', '', titulo), android ? ' No Android, o app ainda não existe. Se você quer, conte para a gente.' : viagem.buscar ? ' O app cuida do próximo: hora do pouso, aviso e esteira num bilhete só.' : ' O app cuida do próximo: aviso, portão, assento e contagem num bilhete só, até no modo avião.'), pedir, no('small', '', android ? 'Abre o WhatsApp com a mensagem pronta.' : $('main').dataset.depois)); mudar(usar()); setTimeout(() => feito.scrollIntoView({ block: 'nearest', behavior: suave }), 350); };
+let jaPediu = false;
+const depois = (b, titulo, agenda) => {
+    const texto = android ? ' O seu voo fica guardado nesta página: é só abrir de novo.' : agenda ? ` A agenda não sabe se o voo atrasou. No app, você diz quanto, e o aviso ${esperando() ? 'do pouso ' : ''}muda junto.` : viagem.buscar ? ' No app, a chegada fica guardada: contagem, aviso e a esteira que você anotar.' : ' No app, a viagem fica guardada: contagem, aviso e o portão que você anotar, até no modo avião.', pedir = $('.decolagem .pedir').cloneNode(true);
+    pedir.hidden = false;
+    pedir.classList.add('preto-cheio');
+    (b.closest('.acoes') ?? $('#o-bilhete > .miudo')).after(feito);
+    feito.replaceChildren(no('p', '', no('b', '', titulo), jaPediu ? '' : texto), ...(android || jaPediu ? [] : [pedir, no('small', '', $('main').dataset.depois)]));
+    jaPediu = true;
+    mudar(usar());
+    setTimeout(() => feito.scrollIntoView({ block: 'nearest', behavior: suave }), 350);
+};
+const caminhos = (a) => {
+    const dia = maisDias(hoje(), 30), quandoLembra = new Date(dia + 'T12:00:00Z'), zap = no('a', 'botao', no('span', '', 'No WhatsApp', no('small', '', 'a Orquestrator, que faz o app, te chama'))), c = no('div', 'caminhos');
+    zap.href = a.href;
+    zap.rel = 'noopener';
+    const lembrete = botao('botao vazado', '', () => { const t = Date.parse(dia + 'T13:00:00Z'); porNaAgenda({ uid: 'lembrete-do-app', t, fim: t + 15 * MIN, p: brasilia, titulo: 'O app Portão já saiu?', notas: `Você pediu este lembrete na página do Portão.\nVeja em ${location.origin}`, toques: [[0, 'O app Portão já saiu?']] }); c.replaceChildren(no('p', '', no('b', '', SALVOU), ` No dia ${quandoLembra.getUTCDate()} de ${formato({ month: 'long' }).format(quandoLembra)}, ela pergunta se o app já saiu.`)); });
+    lembrete.append(no('span', '', 'Na minha agenda', no('small', '', 'lembrete em um mês, sem passar contato')));
+    c.setAttribute('role', 'group');
+    c.setAttribute('aria-label', 'Como você quer saber?');
+    c.append(no('p', '', no('b', '', 'Como você quer saber?')), zap, lembrete);
+    return c;
+};
+document.addEventListener('click', (e) => { const a = e.target.closest?.('a.pedir'); if (!a || android || embutido || $('main').dataset.direto || a.closest('.perguntas') || e.metaKey || e.ctrlKey)
+    return; e.preventDefault(); const c = caminhos(a); a.hidden = true; if (a.nextElementSibling?.matches('small,.miudo'))
+    a.nextElementSibling.hidden = true; a.after(c); $('a', c).focus({ preventScroll: true }); setTimeout(() => c.scrollIntoView({ block: 'nearest', behavior: suave }), 60); });
 const lerLink = (h = location.hash) => {
     const [, mandado, num, iso, de, atraso] = h.replace(/%2B/i, '+').match(LINK) ?? [];
     if (!num)
@@ -630,7 +669,9 @@ const lerLink = (h = location.hash) => {
     const r = V.buscar(num, iso), v = r.find((x) => x.de.sigla === de) ?? r[0];
     numero.value = num;
     if (!v) {
-        achar(num);
+        limpar();
+        numero.value = num;
+        responder(frase(`O ${num} de ${iso.slice(8)}/${iso.slice(5, 7)} não aparece na programação. `, botao('elo', 'Ver os próximos dias', () => achar(num)), '.'));
         return true;
     }
     if (v.chegada + (atraso ?? 0) * MIN <= agora() - 3 * HORA) {
@@ -641,17 +682,15 @@ const lerLink = (h = location.hash) => {
     escolher(v, r);
     if (mandado)
         porBuscar(true);
-    const g = guardado(), meu = !mandado && g?.link === h;
-    mudar({ recebido: !!mandado, digitado: !mandado, atraso: Math.min(180, +(atraso ?? 0)), ...(meu ? { portao: g.portao ?? '', assento: g.assento ?? '' } : {}) });
+    const g = guardado(), meu = !mandado && semAtraso(g?.link) === semAtraso(h);
+    mudar({ recebido: !!mandado, digitado: !mandado, ...(mandado || atraso ? { atraso: Math.min(180, +(atraso ?? 0)) } : {}) });
     if (!mandado)
         porBuscar(!!(meu && g.buscar));
     return true;
 };
-const reabrir = () => { const g = guardado(), [, , num, iso, de, atraso] = g?.link?.match(LINK) ?? []; if (!num)
-    return; const r = V.buscar(num, iso), v = r.find((x) => x.de.sigla === de) ?? r[0]; if (!v || v.chegada + +(atraso ?? 0) * MIN <= agora() - 3 * HORA)
-    return void guardar(null); if (lerLink(g.link) && viagem.dela)
+const reabrir = () => { const g = meuVoo(); if (g && lerLink(g.link) && viagem.dela)
     responder(frase('O seu voo ficou guardado neste aparelho.')); };
-addEventListener('hashchange', () => { const semAtraso = (x) => x.replace(/\+\d+$/, ''), mesmo = viagem.dela && !viagem.recebido && semAtraso(location.hash) === '#' + semAtraso(chaveDoVoo()); if (mesmo || lerLink())
+addEventListener('hashchange', () => { const mesmo = viagem.dela && !viagem.recebido && semAtraso(location.hash) === '#' + chaveDe(viagem.voo); if (mesmo || lerLink())
     setTimeout(mostrarAchado, 300); });
 const bil = $('.bilhete'), B = (n) => $(`[data-b=${n}]`, bil), arco = $('.b-arco', bil);
 const porArco = (f) => { const x = 8 + 104 * f, y = 44 - 60 * f * (1 - f), a = Math.atan2(60 * (2 * f - 1), 104) * 57.3; $('.f', arco).setAttribute('d', f > 0 ? `M8 44Q${8 + 52 * f} ${44 - 30 * f} ${x} ${y}` : 'M8 44'); $('.v', arco).setAttribute('transform', `translate(${x} ${y}) rotate(${a}) scale(.23)`); };
@@ -678,7 +717,8 @@ const pintarBilhete = () => {
             d.textContent = `${doisD(j.getUTCDate())} ${mesCurto.format(j)}`;
         }
     }
-    B('esteira').textContent = dela ? 'no telão' : '4';
+    B('esteira').textContent = dela ? (buscar ? 'aparece no telão' : 'no telão') : '4';
+    B('esteira-diz').textContent = buscar ? 'Esteira, onde a mala sai' : 'Esteira';
     B('esteira').classList.toggle('la', dela);
     B('nota').hidden = !atraso;
     B('nota-texto').textContent = `+${atraso} min · Atraso informado`;
@@ -691,10 +731,11 @@ const pintarBilhete = () => {
     }
     B('portao-diz').textContent = viagem.portao ? 'Portão anotado' : 'Portão';
     B('pe').textContent = buscar ? 'Buscar alguém · horários locais' : 'Horários locais · estimativa pela programação';
-    $('#bilhete-diz').textContent = dela ? `${!salvo || !viagem.digitado ? '' : abreFolha && p - t > 6 * DIA ? 'Guardado neste aparelho. O iPhone pode apagar se você ficar uma semana sem abrir: ponha também na agenda. ' : 'Guardado só neste aparelho. '}Não vale como cartão de embarque.` : buscar ? 'Esteira é onde a mala sai. O número aparece no telão; o 4 é de exemplo.' : 'Portão é a porta do avião; esteira, onde a mala sai. O 12, o 8A e o 4 são de exemplo.';
+    $('#bilhete-diz').textContent = dela ? `${!salvo || !viagem.digitado ? '' : abreFolha && p - t > 6 * DIA ? 'Guardado neste aparelho. O iPhone pode apagar se você ficar uma semana sem abrir: ponha também na agenda. ' : 'Guardado só neste aparelho. '}${buscar ? 'Não vale como cartão de embarque.' : 'Não é o cartão de embarque: esse você pega no site ou no app da companhia.'}` : buscar ? 'Esteira é onde a mala sai. O número aparece no telão; o 4 é de exemplo.' : 'Portão é a porta do avião; esteira, onde a mala sai. O 12, o 8A e o 4 são de exemplo.';
     $('#primeira-vez').hidden = dela;
     const diaDoPouso = diaLocal(c, v.para) === diaLocal(t, v.para) ? '' : `${semPonto(quando(c, v.para))}, `;
-    $('#chave-diz').textContent = c <= t ? '' : buscar ? `Pousa ${diaDoPouso}${as(horaLocal(c, v.para))}. ${falta(c - t)} para pousar.${c - 15 * MIN > t ? ' No app, ligue o aviso: ele toca 15 minutos antes.' : ''}` : p <= t ? `Pousa ${diaDoPouso}${as(horaLocal(c, v.para))}. ${falta(c - t)} para pousar.` : `Sai ${as(horaLocal(p, v.de))}. ${p - 45 * MIN > t ? `No app, ligue o aviso: ${as(horaLocal(p - 45 * MIN, v.de))}, ele lembra você de conferir o portão.` : 'O embarque pode fechar até 40 minutos antes.'}`;
+    $('#chave-diz').textContent = c <= t ? '' : buscar ? `Pousa ${diaDoPouso}${as(horaLocal(c, v.para))}. ${falta(c - t)} para pousar.` : p <= t ? `Pousa ${diaDoPouso}${as(horaLocal(c, v.para))}. ${falta(c - t)} para pousar.` : `Sai ${diaLocal(p, v.de) === diaLocal(t, v.de) ? '' : `${semPonto(quando(p, v.de))}, `}${as(horaLocal(p, v.de))}. ${p - 45 * MIN > t ? `${falta(p - t)}.` : 'O embarque pode fechar até 40 minutos antes.'}`;
+    pintarCanhoto();
     pintarKit();
     contar();
 };
@@ -705,29 +746,34 @@ const linhaDoKit = (figura, titulo, texto, faz) => { const dentro = [icone(figur
     a.target = '_blank';
     a.rel = 'noopener';
     return no('li', '', a);
-} if (faz)
-    return no('li', '', botao('k agenda', '', (b) => faz(b))); return no('li', '', no('div', 'k', ...dentro)); };
+} return no('li', '', no('div', 'k', ...dentro)); };
+const seuCanhoto = $('#canhoto-seu'), pintarCanhoto = () => {
+    const { dela } = viagem, foi = dela && chegadaDita() <= agora(), av = dela ? avisos().map(([m]) => m) : [], agenda = !foi && av.length && !embutido, faz = foi ? 'outro' : agenda ? 'agenda' : 'mandar';
+    $('.canhoto.pedir').hidden = dela || !!$('.sai > .caminhos');
+    for (const c of $$('.sai > .caminhos'))
+        c.hidden = dela;
+    seuCanhoto.hidden = !dela;
+    seuCanhoto.dataset.faz = faz;
+    $('span', seuCanhoto).textContent = { outro: 'Procurar outro voo', agenda: 'Pôr na agenda', mandar: 'Mandar este voo' }[faz];
+    $('small', seuCanhoto).textContent = faz === 'outro' ? '' : faz === 'mandar' ? 'Quem espera vê quanto falta.' : android ? 'Abre a Google Agenda com o voo preenchido. O aviso é o que você usa nela.' : !abreFolha ? 'Baixa o voo para a sua agenda. Ao salvar, confira a hora do aviso.' : esperando() ? (av.length > 1 ? 'Toca 1 hora antes de pousar e de novo faltando 15 minutos.' : 'Toca faltando 15 minutos para pousar.') : av.length > 1 ? 'Toca 3 horas antes e de novo faltando 45 minutos, para você olhar o portão.' : 'Toca faltando 45 minutos, para você olhar o portão.';
+};
+seuCanhoto.addEventListener('click', () => ({ agenda: agendar, mandar, outro: () => { scrollTo({ top: 0, behavior: suave }); $('#ceu-todo').click(); } })[seuCanhoto.dataset.faz](seuCanhoto));
 const pintarKit = () => {
     const { voo: v, dela } = viagem, t = agora();
     kit.hidden = !dela || chegadaDita() + (viagem.buscar ? 3 * HORA : 0) <= t;
     if (kit.hidden)
         return;
-    const chega = esperando(), o = conferir(v, chega), d = noDia(), av = avisos().map(([m]) => m), ate = v.partida - 120 * MIN, h = horaLocal(ate, v.de), dia = diaLocal(ate, v.de) === diaLocal(v.partida, v.de) ? '' : diaLocal(ate, v.de) === diaLocal(t, v.de) ? ' de\u00a0hoje' : ` de\u00a0${diaDaSemana(local(ate, v.de))}`;
-    const nome = viagem.buscar ? 'Enquanto espera' : chega ? 'Antes de pousar' : saida() - t < 45 * MIN ? 'Agora, no aeroporto' : 'Antes de sair de casa', onde = o && `${d ? 'Veja' : 'No dia, veja'} ${o.em} ${o.nome}.${chega || o.portao ? '' : ' O portão sai no telão.'}`, chave = [v.numero, v.partida, nome, onde, av, ate < t, saida() - t < 45 * MIN, viagem.atraso].join('|');
+    const chega = esperando(), o = conferir(v, chega), d = noDia(), ate = v.partida - 120 * MIN, h = horaLocal(ate, v.de), dia = diaLocal(ate, v.de) === diaLocal(v.partida, v.de) ? '' : diaLocal(ate, v.de) === diaLocal(t, v.de) ? ' de\u00a0hoje' : ` de\u00a0${diaDaSemana(local(ate, v.de))}`;
+    const nome = viagem.buscar ? 'Enquanto espera' : chega ? 'Antes de pousar' : saida() - t < 45 * MIN ? 'Agora, no aeroporto' : 'Antes de sair de casa', onde = o && (d ? `Veja ${o.em} ${o.nome}.${chega || o.portao ? '' : ' O portão sai no telão.'}${procure(v, o)}` : `Só dá para saber no dia. Volte aqui, e isto abre ${artigo(o)} ${o.nome}.`), chave = [v.numero, v.partida, nome, onde, ate < t, saida() - t < 45 * MIN, viagem.atraso].join('|');
     if (itens.dataset.chave === chave)
         return;
     itens.dataset.chave = chave;
     $('#kit-nome').textContent = nome;
-    const agenda = av.length && !embutido && linhaDoKit('agenda', 'Pôr na agenda', '', agendar);
-    if (agenda) {
-        const b = agenda.firstChild;
-        b.replaceChildren(icone('agenda'), no('b', '', 'Pôr na agenda'), no('span', '', android ? 'Abre a Google Agenda com o voo preenchido. O aviso é o que você usa nela.' : !abreFolha ? 'Baixa o voo para a sua agenda. Ao salvar, confira a hora do aviso.' : chega ? (av.length > 1 ? 'Toca 1 hora antes de pousar e de novo faltando 15 minutos.' : 'Toca faltando 15 minutos para pousar.') : av.length > 1 ? 'Toca 3 horas antes e de novo faltando 45 minutos, para você olhar o portão.' : 'Toca faltando 45 minutos, para você olhar o portão.'), icone('seta'));
-    }
-    const glossario = no('details', 'k');
-    glossario.append(no('summary', '', icone('duvida'), no('b', '', 'Primeira vez voando?'), no('span', '', 'O que é portão, esteira, conexão e modo avião.')), no('p', '', no('b', '', 'Portão'), ' é a porta do seu avião. ', no('b', '', 'Esteira'), ' é onde a mala sai. ', no('b', '', 'Conexão'), ' é trocar de avião no caminho. ', no('b', '', 'Modo avião'), ' é o botão do celular que corta o sinal: pedem para ligar no voo.'));
-    itens.replaceChildren(...(chega ? [] : [linhaDoKit('relogio', saida() - t < 45 * MIN ? 'Hora de estar no portão' : ate < t ? 'Já é hora de ir' : `Chegue até ${h < '02' ? 'a' : 'as'} ${h}${dia}`, saida() - t < 45 * MIN ? 'Dependendo da companhia, o embarque fecha até 40 minutos antes do voo.' : ate < t ? `O recomendado era chegar até ${h < '02' ? 'a' : 'as'} ${h}, 2 horas antes.` : '2 horas antes, como recomenda o Ministério do Turismo. Confirme com a companhia.')]), ...(o ? [linhaDoKit(chega ? 'relogio' : 'aviao', chega || !o.portao ? 'Atrasou?' : 'Portão e atraso', onde, o.url)] : []), ...(agenda ? [agenda] : []), chega ? linhaDoKit('mala', 'Esteira', 'É onde a mala sai. O número aparece no telão quando o avião pousa.') : no('li', '', glossario));
+    const glossario = no('details', 'k'), termo = (t, x) => [no('b', '', t), x];
+    glossario.append(no('summary', '', icone('duvida'), no('b', '', 'Primeira vez voando?'), no('span', '', 'Cartão de embarque, portão, esteira, conexão e modo avião.')), no('p', '', ...termo('Cartão de embarque', ' é o que deixa você entrar: pegue no site ou no app da companhia, com o código da reserva que está no e-mail. '), ...termo('Portão', ' é a porta do seu avião. '), ...termo('Esteira', ' é onde a mala sai. '), ...termo('Conexão', ' é trocar de avião no caminho. '), ...termo('Modo avião', ' é o botão do celular que corta o sinal: pedem para ligar no voo.')));
+    itens.replaceChildren(...(chega ? [] : [linhaDoKit('relogio', saida() - t < 45 * MIN ? 'Hora de estar no portão' : ate < t ? 'Já é hora de ir' : `Chegue até ${h < '02' ? 'a' : 'as'} ${h}${dia}`, saida() - t < 45 * MIN ? 'Dependendo da companhia, o embarque fecha até 40 minutos antes do voo.' : ate < t ? `O recomendado era chegar até ${h < '02' ? 'a' : 'as'} ${h}, 2 horas antes.` : '2 horas antes, como recomenda o Ministério do Turismo. Confirme com a companhia.')]), ...(o ? [linhaDoKit(chega ? 'relogio' : 'aviao', !chega && o.portao ? 'Portão e atraso' : d ? 'Atrasou ou foi cancelado?' : 'E se atrasar?', onde, d && o.url)] : []), chega ? linhaDoKit('mala', 'Esteira', 'É onde a mala sai. O número aparece no telão quando o avião pousa.') : no('li', '', glossario));
 };
-const passo = () => { const { voo: v, atraso } = viagem, p = v.partida + atraso * MIN, c = v.chegada + atraso * MIN, t = agora(); return t >= c ? ['Horário previsto encerrado', ''] : t >= p ? ['Chegada em', contagem(c - t)] : viagem.buscar ? ['Chegada em', contagem(c - t), `Antes, a partida: em ${contagem(p - t)}`] : ['Partida em', contagem(p - t)]; };
+const passo = () => { const { voo: v, atraso } = viagem, p = v.partida + atraso * MIN, c = v.chegada + atraso * MIN, t = agora(); return t >= c ? ['Horário previsto encerrado', ''] : viagem.buscar ? ['Falta para pousar', emPalavras(c - t), t < p ? `Para sair, falta ${emPalavras(p - t)}` : ''] : t >= p ? ['Chegada em', contagem(c - t)] : ['Partida em', contagem(p - t)]; };
 const contar = () => { if (!viagem.voo)
     return; const [a, b, antes] = passo(), e = B('conta-antes'); B('conta-diz').textContent = a; B('conta').textContent = b; e.hidden = !antes; if (antes)
     e.textContent = antes; };
@@ -855,7 +901,7 @@ const chaveChega = $$('#painel [data-chega]'), abrirPainel = (sigla, cidade) => 
     let demo = ['12', 'É por ali.', false];
     const titulo = $('#t-portao'), frases = [titulo.innerHTML, 'E se o portão mudar?'];
     pintar('12', 0);
-    ouvintes.push(() => { const d = viagem.dela, [n, diz, mudou] = d ? [viagem.portao, viagem.portao ? 'Anotado. Ele não esquece.' : 'Saiu no telão? Anote.', false] : demo, c0 = d && conferir(viagem.voo, false), o = c0?.portao ? c0 : null, hojeMesmo = d && noDia(); $('#placa-exemplo').hidden = d; titulo.innerHTML = frases[d ? 1 : 0]; trocarSe($('#placa-onde'), o ? o.url + hojeMesmo : '', ...(o ? [hojeMesmo ? ` Está ${o.em} ` : ` No dia, sai ${o.em} `, eloDe(o), '.'] : [])); if (naPlaca !== n)
+    ouvintes.push(() => { const d = viagem.dela, [n, diz, mudou] = d ? [viagem.portao, viagem.portao ? 'Anotado. Ele não esquece.' : 'Saiu no telão? Anote.', false] : demo, c0 = d && conferir(viagem.voo, false), o = c0?.portao ? c0 : null, hojeMesmo = d && noDia(); $('#placa-exemplo').hidden = d; titulo.innerHTML = frases[d ? 1 : 0]; trocarSe($('#placa-onde'), o ? o.url + hojeMesmo : '', ...(o ? (hojeMesmo ? [` Está ${o.em} `, eloDe(o), '.' + procure(viagem.voo, o)] : [` No dia, sai também ${o.em} ${o.nome}.`]) : [])); if (naPlaca !== n)
         pintar(n); pe.textContent = diz; placa.classList.toggle('mudou', mudou); placa.setAttribute('aria-label', d ? `Placa de aeroporto: portão ${n || 'ainda sem número'}.` : 'Placa de aeroporto, de exemplo: o portão muda de 12 para 47 enquanto você lê.'); if (document.activeElement !== campo)
         campo.value = d ? viagem.portao : ''; });
     ouvintes.push(() => { const v = viagem.voo; if (!v)
@@ -895,8 +941,8 @@ const chaveChega = $$('#painel [data-chega]'), abrirPainel = (sigla, cidade) => 
         const seg = viagem.dela ? null : V.painel(v.para.sigla, false, v.chegada + 85 * MIN, 5).filter(comercial).find((x) => x.para !== v.de), folga = seg && Math.round((seg.partida - v.chegada) / MIN), nova = seg && folga - a, avisa = b ? [v.chegada - 15 * MIN, v.para] : [v.partida - 45 * MIN, v.de];
         lista.replaceChildren(...(avisa[0] + a * MIN > agora() ? [linha('sino', a ? 'O aviso muda junto' : 'O aviso toca', horaLocal(...avisa), horaLocal(avisa[0] + a * MIN, avisa[1]))] : []), linha('aviao', b ? `Pousa em ${v.para.nome}` : `Você chega em ${v.para.nome}`, horaLocal(v.chegada, v.para), horaLocal(v.chegada + a * MIN, v.para)), ...(seg ? [linha('relogio', nova < 0 ? `Conexão para ${seg.para.nome}. Fale já com a companhia` : nova < 60 ? `Conexão para ${seg.para.nome}. Vai ser corrido` : `Conexão para ${seg.para.nome}`, duracao(folga), nova < 0 ? `−${duracao(-nova)}` : duracao(nova), nova < 60)] : []));
     };
-    min.addEventListener('input', () => { tocou = true; mudar({ atraso: +min.value }); voltear(); });
-    ouvintes.push(() => { const o = viagem.dela && conferir(viagem.voo, esperando()); trocarSe($('#quem-atrasou'), o ? o.url : '', ...(o ? [`quem avisa é ${o.em === 'na' ? 'a' : 'o'} `, eloDe(o)] : ['quem avisa é a companhia'])); if (viagem.dela !== dela) {
+    min.addEventListener('input', () => { tocou = true; feito.remove(); mudar({ atraso: +min.value }); voltear(); });
+    ouvintes.push(() => { const o = viagem.dela && conferir(viagem.voo, esperando()); trocarSe($('#quem-atrasou'), o ? o.url : '', ...(o ? [`quem avisa é ${artigo(o)} `, eloDe(o)] : ['quem avisa é a companhia'])); if (viagem.dela !== dela) {
         dela = viagem.dela;
         min.value = String(dela ? viagem.atraso : 0);
         if (!dela)
@@ -1026,7 +1072,7 @@ const chaveChega = $$('#painel [data-chega]'), abrirPainel = (sigla, cidade) => 
         foi.push(s); pintar(); }); b.dataset.s = s; return no('li', '', b); }), no('li', '', apagar));
     pintar();
     ouvintes.push(() => { const v = viagem.voo, rota = [v?.de.sigla, v?.para.sigla]; if (!viagem.dela || !viagem.digitado || mexeu || String(foi) === String(rota))
-        return; tocou = true; foi = rota; antes = 0; rotas.replaceChildren(); $('#passaporte-diz').textContent = 'O seu voo já está no mapa. Toque nas outras cidades por onde passou, na ordem.'; pintar(); });
+        return; tocou = true; foi = rota; antes = 0; rotas.replaceChildren(); $('#passaporte-diz').textContent = 'O seu voo já está no mapa. É o primeiro? O ano começou bem. Se não é, toque nas outras cidades, na ordem.'; pintar(); });
     aoVer($('.album'), async () => { for (const s of ['GRU', 'REC', 'BSB', 'POA', 'GRU']) {
         if (tocou)
             return;
